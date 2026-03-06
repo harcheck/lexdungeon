@@ -1,0 +1,1294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LEXDUNGEON</title>
+<link href="https://fonts.googleapis.com/css2?family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #f0ece4;
+  --panel: #faf8f4;
+  --panel2: #f2ede4;
+  --border: #d4c8b0;
+  --border2: #b8a888;
+  --tile-bg: #fffdf6;
+  --tile-border: #c0a860;
+  --letter: #1a1408;
+  --pts: #8a7040;
+  --gold: #a07820;
+  --gold2: #c09030;
+  --gold3: #7a5c10;
+  --accent: #3344aa;
+  --accent2: #1a2c88;
+  --text: #1a1610;
+  --text2: #6a5c40;
+  --text3: #4a3c28;
+  --green: #1a7a30;
+  --red: #aa2020;
+  --orange: #aa5500;
+  --sq-multi: #dde4ff;
+  --sq-multi-b: #5566cc;
+  --sq-chest: #d4f0d8;
+  --sq-chest-b: #3a9a50;
+  --sq-monster: #ffd8d8;
+  --sq-monster-b: #cc4444;
+  --sq-center: #eeddf8;
+  --sq-center-b: #8844cc;
+  --revealed: #e8e4d8;
+  --revealed2: #c8bca8;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: var(--bg); color: var(--text); font-family: 'Source Sans 3', sans-serif; font-size: 16px; min-height: 100vh; display: flex; flex-direction: column; align-items: center; user-select: none; }
+.screen { display: none; width: 100%; flex-direction: column; align-items: center; }
+.screen.active { display: flex; }
+
+/* TITLE */
+#screen-title { min-height: 100vh; justify-content: center; gap: 28px; padding: 40px 20px; background: #f0ece4; }
+#screen-title h1 { font-family: 'Libre Baskerville', serif; font-size: clamp(2.2rem, 7vw, 4rem); font-weight: 700; color: var(--gold3); text-align: center; letter-spacing: 0.1em; }
+.title-sub { font-size: 1.05rem; color: var(--text2); text-align: center; font-style: italic; }
+.chapter-list { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; max-width: 500px; }
+.ch-pip { width: 42px; height: 42px; border: 2px solid var(--border2); border-radius: 4px; display: flex; align-items: center; justify-content: center; font-family: 'Libre Baskerville', serif; font-size: 0.9rem; color: var(--text2); background: var(--panel); }
+.ch-pip.done { border-color: var(--gold2); color: var(--gold3); background: #fdf5e0; }
+.ch-pip.current { border-color: var(--accent); color: var(--accent2); background: #dde4ff; }
+.btn-start { font-family: 'Source Sans 3', sans-serif; font-size: 1.1rem; font-weight: 700; padding: 14px 48px; border: 2px solid var(--accent2); border-radius: 6px; background: var(--accent2); color: #fff; cursor: pointer; transition: all 0.2s; }
+.btn-start:hover { background: var(--accent); box-shadow: 0 3px 14px rgba(26,44,136,0.25); }
+#screen-title .desc { font-size: 0.95rem; color: var(--text2); max-width: 380px; text-align: center; line-height: 1.7; font-style: italic; }
+
+/* GAME HEADER */
+#screen-game { padding: 0; min-height: 100vh; flex-direction: column; }
+.game-header { width: 100%; display: flex; align-items: center; justify-content: space-between; padding: 10px 18px; border-bottom: 2px solid var(--border); background: var(--panel); flex-shrink: 0; box-shadow: 0 1px 4px rgba(0,0,0,0.06); }
+.game-header .logo { font-family: 'Libre Baskerville', serif; font-size: 1.15rem; font-weight: 700; color: var(--gold3); letter-spacing: 0.1em; }
+.header-stats { display: flex; gap: 22px; align-items: center; }
+.hstat { display: flex; flex-direction: column; align-items: center; gap: 0; }
+.hstat-label { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.08em; color: var(--text2); text-transform: uppercase; }
+.hstat-val { font-size: 1.3rem; color: var(--accent2); font-weight: 700; line-height: 1.1; }
+.hstat-val.green { color: var(--green); }
+.hstat-val.red { color: var(--red); }
+.chapter-badge { font-size: 0.88rem; font-weight: 700; color: var(--accent2); border: 2px solid var(--accent); border-radius: 20px; padding: 4px 14px; background: #dde4ff; letter-spacing: 0.05em; }
+
+/* GAME BODY */
+.game-body { display: flex; gap: 14px; padding: 14px; flex: 1; align-items: flex-start; max-width: 1100px; width: 100%; margin: 0 auto; }
+.left-col { width: 188px; flex-shrink: 0; display: flex; flex-direction: column; gap: 10px; }
+.right-col { width: 188px; flex-shrink: 0; display: flex; flex-direction: column; gap: 10px; }
+
+/* PANELS */
+.panel { background: var(--panel); border: 1.5px solid var(--border); border-radius: 6px; padding: 12px; box-shadow: 0 1px 4px rgba(0,0,0,0.05); }
+.panel h3 { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.1em; color: var(--text2); text-transform: uppercase; border-bottom: 1px solid var(--border); padding-bottom: 6px; margin-bottom: 10px; }
+
+/* XP BAR */
+.xp-track { display: flex; flex-direction: column; gap: 5px; }
+.xp-nums { display: flex; justify-content: space-between; font-size: 0.95rem; font-weight: 700; }
+.xp-nums .cur { color: var(--accent2); }
+.xp-nums .target { color: var(--text2); }
+.xp-bar-bg { height: 11px; background: var(--border); border-radius: 6px; overflow: hidden; }
+.xp-bar-fill { height: 100%; background: linear-gradient(90deg, var(--accent2), #5566dd); border-radius: 6px; transition: width 0.5s ease; }
+.xp-bar-fill.over { background: linear-gradient(90deg, var(--green), #30b050); }
+
+/* STAT ROWS */
+.srow { display: flex; justify-content: space-between; align-items: center; padding: 4px 0; font-size: 0.95rem; border-bottom: 1px solid var(--border); }
+.srow:last-child { border-bottom: none; }
+.srow .sl { color: var(--text2); }
+.srow .sv { color: var(--text); font-weight: 700; }
+.srow .sv.gold { color: var(--gold); }
+.srow .sv.green { color: var(--green); }
+.srow .sv.red { color: var(--red); }
+
+/* POWERS */
+.powers-list { display: flex; flex-direction: column; gap: 6px; }
+.power-item { background: var(--panel2); border: 1.5px solid var(--border); border-radius: 4px; padding: 8px 10px; font-size: 0.9rem; cursor: pointer; transition: all 0.15s; position: relative; }
+.power-item:hover:not(.disabled) { border-color: var(--accent2); background: #dde4ff; }
+.power-item.disabled { opacity: 0.4; cursor: default; }
+.power-item.active { border-color: var(--accent2); background: #dde4ff; }
+.power-name { color: var(--text); font-size: 0.92rem; font-weight: 700; }
+.power-desc { color: var(--text2); font-size: 0.8rem; font-style: italic; margin-top: 1px; }
+.power-charges { position: absolute; right: 9px; top: 9px; font-size: 0.82rem; color: var(--accent2); font-weight: 700; }
+.no-powers { font-size: 0.88rem; color: var(--text2); font-style: italic; }
+
+/* LOG */
+.log-scroll { max-height: 200px; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; }
+.log-entry { font-size: 0.88rem; padding: 3px 0; border-bottom: 1px solid var(--border); line-height: 1.35; }
+.log-entry:last-child { border-bottom: none; }
+.log-entry.good { color: var(--green); font-weight: 600; }
+.log-entry.bad { color: var(--red); font-weight: 600; }
+.log-entry.gold { color: var(--gold3); font-weight: 700; }
+.log-entry.info { color: var(--text2); }
+.log-entry.special { color: var(--accent2); font-weight: 700; }
+
+/* LEGEND */
+.legend { display: flex; flex-direction: column; gap: 5px; }
+.leg-row { display: flex; align-items: center; gap: 7px; font-size: 0.88rem; color: var(--text); }
+.leg-sq { width: 18px; height: 18px; border-radius: 3px; flex-shrink: 0; border: 2px solid; display: flex; align-items: center; justify-content: center; font-size: 0.6rem; font-weight: 700; }
+
+/* TURN INFO */
+.turn-info { display: flex; flex-direction: column; gap: 6px; }
+.preview-word { font-size: 1.1rem; color: var(--text); min-height: 24px; font-style: italic; font-family: 'Libre Baskerville', serif; }
+.preview-score { font-size: 0.92rem; color: var(--text2); min-height: 20px; font-weight: 600; }
+
+/* BOARD */
+.board-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 10px; min-width: 0; }
+.board-frame { border: 2px solid var(--border2); border-radius: 4px; overflow: hidden; background: var(--border2); box-shadow: 0 2px 12px rgba(0,0,0,0.1); }
+.board-grid { display: grid; grid-template-columns: repeat(15, 1fr); gap: 1px; background: var(--border2); padding: 1px; }
+
+/* CELLS */
+.cell { width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; position: relative; border-radius: 2px; transition: background 0.15s; cursor: default; flex-shrink: 0; }
+.cell.empty { background: var(--revealed); border: 1px solid var(--revealed2); }
+.cell.special-hidden { background: #e8e4f4; border: 1px solid #9988cc; }
+.cell.sq-multi { background: var(--sq-multi); border: 1px solid var(--sq-multi-b); }
+.cell.sq-chest { background: var(--sq-chest); border: 1px solid var(--sq-chest-b); }
+.cell.sq-monster { background: var(--sq-monster); border: 1px solid var(--sq-monster-b); }
+.cell.sq-center { background: var(--sq-center); border: 2px solid var(--sq-center-b); }
+.sq-label { font-size: 0.55rem; font-weight: 700; text-align: center; pointer-events: none; position: absolute; }
+.sq-label.multi { color: var(--accent2); }
+.sq-label.chest { color: var(--green); }
+.sq-label.monster { color: var(--red); }
+.sq-label.center { color: #7722bb; font-size: 1rem; }
+.cell .tile { width: 31px; height: 31px; background: var(--tile-bg); border: 1.5px solid var(--tile-border); border-radius: 3px; display: flex; flex-direction: column; align-items: center; justify-content: center; position: absolute; box-shadow: 0 1px 3px rgba(0,0,0,0.15), inset 0 1px 0 rgba(255,255,255,0.8); }
+.tile .tl { font-family: 'Libre Baskerville', serif; font-size: 1rem; color: var(--letter); font-weight: 700; line-height: 1; }
+.tile .tp { font-size: 0.42rem; color: var(--pts); position: absolute; bottom: 2px; right: 2px; font-weight: 700; }
+.cell.placing .tile { border-color: var(--accent2); background: #eeeeff; box-shadow: 0 0 6px rgba(26,44,136,0.2); }
+.cell.target { background: #e4eaff; border: 1px dashed #5566cc; cursor: pointer; }
+.cell.target:hover { background: #d0daff; }
+
+/* RACK & ACTIONS */
+.rack-section { display: flex; flex-direction: column; align-items: center; gap: 10px; width: 100%; }
+
+.rack { display: flex; gap: 6px; justify-content: center; }
+.rtile { width: 48px; height: 48px; background: var(--tile-bg); border: 1.5px solid var(--tile-border); border-radius: 5px; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; transition: all 0.15s; position: relative; box-shadow: 0 2px 6px rgba(0,0,0,0.1), inset 0 1px 0 rgba(255,255,255,0.9); }
+.rtile:hover:not(.sel):not(.used) { border-color: var(--gold2); transform: translateY(-3px); box-shadow: 0 5px 12px rgba(0,0,0,0.14); }
+.rtile.sel { border-color: var(--accent2); background: #e8ecff; transform: translateY(-6px); box-shadow: 0 6px 14px rgba(26,44,136,0.18); }
+.rtile.used { opacity: 0.22; cursor: default; transform: none; }
+.rtile .tl { font-family: 'Libre Baskerville', serif; font-size: 1.3rem; color: var(--letter); font-weight: 700; line-height: 1; }
+.rtile .tp { font-size: 0.52rem; color: var(--pts); position: absolute; bottom: 3px; right: 4px; font-weight: 700; }
+.action-row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.btn { font-size: 0.95rem; font-weight: 700; padding: 9px 18px; border-radius: 5px; border: 1.5px solid; cursor: pointer; transition: all 0.18s; }
+.btn-play { background: var(--accent2); border-color: var(--accent2); color: #fff; }
+.btn-play:hover { background: var(--accent); border-color: var(--accent); }
+.btn-sec { background: var(--panel); border-color: var(--border2); color: var(--text2); }
+.btn-sec:hover { border-color: var(--text3); color: var(--text); background: var(--panel2); }
+.btn-escape { background: #ffe8e8; border-color: var(--red); color: var(--red); }
+.btn-escape:hover { background: #ffd4d4; }
+.hint { font-size: 0.9rem; color: var(--text2); font-style: italic; text-align: center; }
+.bag-empty-notice { display: none; background: #fff4e0; border: 1.5px solid var(--orange); border-radius: 5px; padding: 9px 16px; font-size: 0.92rem; color: #7a3a00; text-align: center; line-height: 1.5; }
+.bag-empty-notice.show { display: block; }
+
+/* SHOP */
+#screen-shop { min-height: 100vh; justify-content: flex-start; padding: 40px 20px; gap: 24px; background: #edf5ec; }
+.shop-header { text-align: center; }
+.shop-header h2 { font-family: 'Libre Baskerville', serif; font-size: 1.9rem; color: var(--green); }
+.shop-header p { font-size: 1rem; color: var(--text2); margin-top: 6px; font-style: italic; }
+.shop-gold-display { font-size: 1.1rem; font-weight: 700; color: var(--gold3); border: 2px solid var(--gold2); border-radius: 6px; padding: 8px 24px; background: #fdf5e0; }
+.shop-sections { display: flex; gap: 24px; flex-wrap: wrap; justify-content: center; max-width: 860px; width: 100%; }
+.shop-section { display: flex; flex-direction: column; gap: 10px; flex: 1; min-width: 240px; }
+.shop-section h3 { font-size: 0.88rem; font-weight: 700; letter-spacing: 0.1em; color: var(--text2); text-transform: uppercase; border-bottom: 1.5px solid var(--border); padding-bottom: 6px; }
+.shop-card { background: var(--panel); border: 1.5px solid var(--border); border-radius: 6px; padding: 13px; cursor: pointer; transition: all 0.2s; position: relative; box-shadow: 0 1px 4px rgba(0,0,0,0.05); }
+.shop-card:hover:not(.sold):not(.cant-afford) { border-color: var(--green); background: #edf6ec; }
+.shop-card.sold { opacity: 0.4; cursor: default; }
+.shop-card.cant-afford { opacity: 0.5; cursor: not-allowed; }
+.shop-card h4 { font-size: 0.95rem; font-weight: 700; color: var(--text); margin-bottom: 4px; }
+.shop-card p { font-size: 0.88rem; color: var(--text2); font-style: italic; line-height: 1.4; }
+.shop-price { position: absolute; right: 11px; top: 11px; font-size: 0.9rem; color: var(--gold3); font-weight: 700; }
+.shop-sold-label { position: absolute; right: 11px; top: 11px; font-size: 0.8rem; color: var(--text2); }
+.shop-tile-grid { display: flex; gap: 7px; flex-wrap: wrap; }
+.shop-tile { width: 50px; height: 50px; background: var(--tile-bg); border: 1.5px solid var(--tile-border); border-radius: 5px; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; transition: all 0.15s; position: relative; box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
+.shop-tile:hover:not(.cant-afford) { border-color: var(--green); transform: translateY(-2px); }
+.shop-tile.cant-afford { opacity: 0.45; cursor: not-allowed; }
+.shop-tile .tl { font-family: 'Libre Baskerville', serif; font-size: 1.2rem; color: var(--letter); font-weight: 700; }
+.shop-tile .tp { font-size: 0.44rem; color: var(--pts); position: absolute; bottom: 2px; right: 3px; font-weight: 700; }
+.shop-tile .price { font-size: 0.5rem; color: var(--gold3); position: absolute; top: 2px; left: 3px; font-weight: 700; }
+.btn-continue { font-size: 1rem; font-weight: 700; padding: 12px 40px; border: 2px solid var(--accent2); border-radius: 6px; background: #dde4ff; color: var(--accent2); cursor: pointer; transition: all 0.2s; }
+.btn-continue:hover { background: #ccd4ff; }
+
+/* END SCREEN */
+#screen-end { min-height: 100vh; justify-content: center; gap: 28px; padding: 40px 20px; text-align: center; }
+#screen-end h2 { font-family: 'Libre Baskerville', serif; font-size: 2.5rem; }
+#screen-end h2.win { color: var(--gold3); }
+#screen-end h2.lose { color: var(--red); }
+#screen-end .end-msg { font-size: 1.05rem; color: var(--text2); max-width: 420px; line-height: 1.7; font-style: italic; }
+.end-stats { display: flex; gap: 28px; flex-wrap: wrap; justify-content: center; }
+.end-stat { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.end-stat .esl { font-size: 0.8rem; font-weight: 700; letter-spacing: 0.1em; color: var(--text2); text-transform: uppercase; }
+.end-stat .esv { font-size: 2rem; color: var(--accent2); font-weight: 700; }
+
+/* MODAL */
+.modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.3); display: none; align-items: center; justify-content: center; z-index: 500; }
+.modal-overlay.open { display: flex; }
+.modal { background: var(--panel); border: 2px solid var(--border2); border-radius: 10px; padding: 28px; max-width: 420px; width: 90%; box-shadow: 0 8px 40px rgba(0,0,0,0.15); }
+.modal h2 { font-family: 'Libre Baskerville', serif; font-size: 1.3rem; margin-bottom: 10px; }
+.modal h2.multi { color: var(--accent2); }
+.modal h2.chest { color: var(--green); }
+.modal h2.monster { color: var(--red); }
+.modal p { font-size: 0.95rem; color: var(--text2); margin-bottom: 20px; line-height: 1.6; }
+.modal-btn { font-size: 0.95rem; font-weight: 700; padding: 9px 24px; border-radius: 5px; border: 1.5px solid var(--border2); background: var(--panel2); color: var(--text); cursor: pointer; transition: all 0.15s; }
+.modal-btn:hover { border-color: var(--accent2); color: var(--accent2); background: #dde4ff; }
+
+/* TOAST */
+.toast { position: fixed; top: 64px; left: 50%; transform: translateX(-50%) translateY(-10px); background: var(--panel); border: 2px solid var(--accent2); border-radius: 6px; padding: 9px 20px; font-size: 0.92rem; font-weight: 700; color: var(--accent2); opacity: 0; transition: all 0.25s; z-index: 600; pointer-events: none; box-shadow: 0 4px 16px rgba(0,0,0,0.1); white-space: nowrap; }
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+/* SCORE POP */
+.score-pop { position: fixed; font-family: 'Libre Baskerville', serif; font-size: 1.2rem; font-weight: 700; pointer-events: none; animation: floatUp 1.3s ease forwards; z-index: 400; }
+@keyframes floatUp { 0% { opacity:1; transform:translateY(0); } 100% { opacity:0; transform:translateY(-50px); } }
+
+/* SCROLLBAR */
+::-webkit-scrollbar { width: 5px; }
+::-webkit-scrollbar-track { background: var(--panel2); }
+::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+</style>
+<body>
+
+<!-- TITLE -->
+<div id="screen-title" class="screen active">
+  <h1>LEXDUNGEON</h1>
+  <div class="title-sub">A Scrabble Roguelike — Ten Chapters of Fog & Letters</div>
+  <div class="chapter-list" id="title-chapter-list"></div>
+  <button class="btn-start" onclick="startRun()">⚔ BEGIN DESCENT</button>
+  <div style="font-size:0.78rem;color:var(--text2);max-width:380px;text-align:center;line-height:1.7;font-style:italic;">
+    Explore a fogged board by playing words. Hidden squares hold multipliers, gold, and monsters. 
+    Reach the XP target before your tiles run out to escape each chapter.
+  </div>
+</div>
+
+<!-- GAME -->
+<div id="screen-game" class="screen">
+  <div class="game-header">
+    <div class="logo">LEXDUNGEON</div>
+    <div class="header-stats">
+      <div class="hstat">
+        <span class="hstat-label">XP</span>
+        <span class="hstat-val" id="h-xp">0</span>
+      </div>
+      <div class="hstat">
+        <span class="hstat-label">Target</span>
+        <span class="hstat-val" id="h-target">50</span>
+      </div>
+      <div class="hstat">
+        <span class="hstat-label">Gold</span>
+        <span class="hstat-val gold" id="h-gold">0</span>
+      </div>
+      <div class="hstat">
+        <span class="hstat-label">Bag</span>
+        <span class="hstat-val" id="h-bag">20</span>
+      </div>
+    </div>
+    <div class="chapter-badge" id="chapter-badge">CHAPTER I</div>
+  </div>
+
+  <div class="game-body">
+    <!-- LEFT -->
+    <div class="left-col">
+      <div class="panel">
+        <h3>Progress</h3>
+        <div class="xp-track">
+          <div class="xp-nums">
+            <span class="cur" id="xp-cur">0 XP</span>
+            <span class="target" id="xp-tgt">/ 50</span>
+          </div>
+          <div class="xp-bar-bg">
+            <div class="xp-bar-fill" id="xp-bar" style="width:0%"></div>
+          </div>
+        </div>
+        <div style="margin-top:10px;display:flex;flex-direction:column;gap:2px;">
+          <div class="srow"><span class="sl">Bag</span><span class="sv" id="s-bag">20</span></div>
+          <div class="srow"><span class="sl">In Hand</span><span class="sv" id="s-rack">7</span></div>
+          <div class="srow"><span class="sl">Gold</span><span class="sv gold" id="s-gold">0</span></div>
+          <div class="srow"><span class="sl">Words</span><span class="sv" id="s-words">0</span></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3>Powers</h3>
+        <div class="powers-list" id="powers-list">
+          <div class="no-powers">None yet — visit the shop between chapters.</div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3>Legend</h3>
+        <div class="legend">
+          <div class="leg-row">
+            <div class="leg-sq" style="background:var(--sq-multi);border-color:var(--sq-multi-b);">?</div>
+            <span>Special square</span>
+          </div>
+          <div class="leg-row">
+            <div class="leg-sq" style="background:var(--sq-multi);border-color:var(--sq-multi-b);font-size:0.6rem;">×</div>
+            <span style="color:#8888ff;">Multiplier</span>
+          </div>
+          <div class="leg-row">
+            <div class="leg-sq" style="background:var(--sq-chest);border-color:var(--sq-chest-b);">$</div>
+            <span style="color:var(--green);">Treasure</span>
+          </div>
+          <div class="leg-row">
+            <div class="leg-sq" style="background:var(--sq-monster);border-color:var(--sq-monster-b);">!</div>
+            <span style="color:var(--red);">Monster</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- BOARD -->
+    <div class="board-col">
+      <div class="board-frame">
+        <div class="board-grid" id="board-grid"></div>
+      </div>
+
+      <div class="rack-section">
+
+        <div class="rack" id="rack"></div>
+        <div class="hint" id="hint">Select a tile from your rack, then click a lit cell</div>
+
+        <div class="bag-empty-notice" id="bag-notice">
+          <strong>Bag empty.</strong> Keep playing to reach your target,<br>or <strong>Escape</strong> now (unplayed tiles subtract from XP).
+        </div>
+
+        <div class="action-row">
+          <button class="btn btn-play"   onclick="playWord()">⚔ Play Word</button>
+          <button class="btn btn-sec"    onclick="recallAll()">↩ Recall</button>
+          <button class="btn btn-sec"    onclick="exchangeTiles()">⇄ Exchange</button>
+          <button class="btn btn-escape" id="escape-btn" onclick="tryEscape()" style="display:none;">⬆ Escape</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT -->
+    <div class="right-col">
+      <div class="panel">
+        <h3>This Turn</h3>
+        <div class="turn-info">
+          <div class="preview-word" id="prev-word">—</div>
+          <div class="preview-score" id="prev-score"></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3>Dungeon Log</h3>
+        <div class="log-scroll" id="log"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SHOP -->
+<div id="screen-shop" class="screen">
+  <div class="shop-header">
+    <h2>⚒ The Waystation</h2>
+    <p id="shop-subtitle">Chapter I complete — spend your gold before the next descent.</p>
+  </div>
+  <div class="shop-gold-display">⬡ Gold: <span id="shop-gold">0</span></div>
+  <div class="shop-sections">
+    <div class="shop-section">
+      <h3>Powers</h3>
+      <div id="shop-powers"></div>
+    </div>
+    <div class="shop-section">
+      <h3>Tiles for Next Chapter</h3>
+      <div class="shop-tile-grid" id="shop-tiles"></div>
+      <div style="font-size:0.72rem;color:var(--text2);font-style:italic;">These tiles go into next chapter's bag.</div>
+    </div>
+  </div>
+  <button class="btn-continue" onclick="beginNextChapter()">Descend to Chapter <span id="shop-next-ch">II</span> →</button>
+</div>
+
+<!-- END -->
+<div id="screen-end" class="screen">
+  <h2 id="end-title">ESCAPED</h2>
+  <div class="end-msg" id="end-msg"></div>
+  <div class="end-stats" id="end-stats"></div>
+  <button class="btn-start" onclick="resetGame()">↩ Play Again</button>
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modal">
+  <div class="modal">
+    <h2 id="modal-title">Event</h2>
+    <p id="modal-body"></p>
+    <button class="modal-btn" onclick="closeModal()">Continue</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ═══════════════════════════════════════
+// DATA
+// ═══════════════════════════════════════
+
+// Chapter XP targets
+const CHAPTER_TARGETS = [50, 90, 140, 200, 270, 360, 460, 580, 720, 900];
+const CHAPTER_NAMES = ['I','II','III','IV','V','VI','VII','VIII','IX','X'];
+const ROMAN = CHAPTER_NAMES;
+
+// Bag composition per chapter — 20 tiles, common letters weighted
+// Base set: vowels heavy, common consonants, no Q/Z/X/J initially
+function makeBag(extras = []) {
+  const base = [
+    'E','E','E','E','A','A','A','I','I','O','O','U',
+    'T','T','N','N','S','S','R','R','L','D','H','C','M'
+  ];
+  const all = [...base, ...extras];
+  return shuffle(all.map(l => ({ letter: l, pts: TILE_PTS[l] || 1 })));
+}
+
+const TILE_PTS = {
+  A:1,B:3,C:3,D:2,E:1,F:4,G:2,H:4,I:1,J:8,K:5,L:1,M:3,
+  N:1,O:1,P:3,Q:10,R:1,S:1,T:1,U:1,V:4,W:4,X:8,Y:4,Z:10,'?':0
+};
+
+// Special square layout: place ~18 specials on a 15x15 board
+// Using Scrabble-like symmetry. Type assigned randomly each chapter.
+const SPECIAL_POSITIONS = [
+  [0,3],[0,11],[3,0],[3,14],[11,0],[11,14],[14,3],[14,11],  // edges
+  [2,6],[2,8],[6,2],[6,12],[8,2],[8,12],[12,6],[12,8],       // mid-ring
+  [3,3],[3,11],[11,3],[11,11],                                // corners
+  [5,5],[5,9],[9,5],[9,9],                                    // inner
+];
+
+function generateSpecialMap() {
+  // Assign types: 40% multi, 35% chest, 25% monster
+  const map = {};
+  SPECIAL_POSITIONS.forEach(([r,c]) => {
+    const roll = Math.random();
+    if (roll < 0.40) map[`${r},${c}`] = { type:'multi', power: Math.random() < 0.4 ? 3 : 2 };
+    else if (roll < 0.75) map[`${r},${c}`] = { type:'chest', gold: Math.floor(Math.random()*4)+2 };
+    else map[`${r},${c}`] = { type:'monster', xpLoss: Math.floor(Math.random()*8)+3 };
+  });
+  return map;
+}
+
+// ═══════════════════════════════════════
+// GAME STATE
+// ═══════════════════════════════════════
+let G = {};
+
+function freshState() {
+  return {
+    chapter: 1,
+    xp: 0,
+    gold: 0,
+    totalWords: 0,
+    powers: [],         // [{id, name, desc, charges}]
+    carryTiles: [],     // bought tiles that go into next bag
+    chaptersEscaped: 0,
+  };
+}
+
+let RUN = freshState();
+
+// Per-chapter state
+let C = {};
+
+function freshChapter(ch) {
+  return {
+    board:    Array(15).fill(null).map(() => Array(15).fill(null)),
+    revealed: Array(15).fill(null).map(() => Array(15).fill(false)),
+    specials: generateSpecialMap(),
+    triggeredSpecials: {},
+    bag:      makeBag(RUN.carryTiles),
+    rack:     [],
+    placed:   [],       // {r,c,rackIdx} this turn
+    dir:      'H',
+    selTile:  null,
+    bagEmpty: false,
+    wordsThisChapter: 0,
+    target:   CHAPTER_TARGETS[ch - 1],
+  };
+}
+
+// ═══════════════════════════════════════
+// INIT / FLOW
+// ═══════════════════════════════════════
+
+function startRun() {
+  RUN = freshState();
+  buildTitlePips();
+  startChapter(1);
+}
+
+function startChapter(ch) {
+  RUN.chapter = ch;
+  C = freshChapter(ch);
+
+  // Board is fully visible — no fog of war
+
+  // Draw initial rack
+  drawToRack();
+
+  showScreen('game');
+  document.getElementById('chapter-badge').textContent = `CHAPTER ${ROMAN[ch-1]}`;
+  document.getElementById('h-target').textContent = C.target;
+  document.getElementById('escape-btn').style.display = 'none';
+
+  addLog(`Chapter ${ROMAN[ch-1]} begins. Target: ${C.target} XP.`, 'info');
+  addLog(`Bag has ${C.bag.length} tiles. Rack drawn.`, 'info');
+
+  renderAll();
+}
+
+function buildTitlePips() {
+  const el = document.getElementById('title-chapter-list');
+  el.innerHTML = '';
+  for (let i = 1; i <= 10; i++) {
+    const pip = document.createElement('div');
+    pip.className = 'ch-pip' + (i < RUN.chapter ? ' done' : i === RUN.chapter ? ' current' : '');
+    pip.textContent = ROMAN[i-1];
+    el.appendChild(pip);
+  }
+}
+
+function tryEscape() {
+  // Subtract rack tile pts from XP
+  const tilesLeft = C.rack.filter(t=>t!==null);
+  const penalty = tilesLeft.reduce((s,t) => s + (t ? t.pts : 0), 0);
+  const finalXP = Math.max(0, RUN.xp - penalty);
+
+  if (finalXP >= C.target) {
+    RUN.xp = finalXP;
+    addLog(`Escaped! Penalty: -${penalty} XP. Final: ${finalXP} XP.`, 'good');
+    escapeChapter(true);
+  } else {
+    addLog(`Cannot escape — ${finalXP} XP after penalty (${penalty}), need ${C.target}.`, 'bad');
+    showToast(`Need ${C.target - finalXP} more XP even after penalty!`);
+  }
+}
+
+function escapeChapter(success) {
+  RUN.chaptersEscaped++;
+  if (RUN.chapter >= 10) {
+    // WIN
+    showEndScreen(true);
+    return;
+  }
+  // Show shop
+  showShop();
+}
+
+function showShop() {
+  populateShop();
+  document.getElementById('shop-subtitle').textContent =
+    `Chapter ${ROMAN[RUN.chapter-1]} complete — ${RUN.xp} XP earned. Spend gold before the next descent.`;
+  document.getElementById('shop-gold').textContent = RUN.gold;
+  document.getElementById('shop-next-ch').textContent = ROMAN[RUN.chapter];
+  showScreen('shop');
+}
+
+function beginNextChapter() {
+  startChapter(RUN.chapter + 1);
+}
+
+function showEndScreen(win) {
+  document.getElementById('end-title').textContent = win ? '⚔ CONQUERED' : '⚰ FALLEN';
+  document.getElementById('end-title').className = win ? 'win' : 'lose';
+  document.getElementById('end-msg').textContent = win
+    ? `You have mastered all ten chapters of the dungeon. The ancient runes yield their secrets.`
+    : `The dungeon has claimed you. Chapter ${ROMAN[RUN.chapter-1]} stands undefeated.`;
+  document.getElementById('end-stats').innerHTML = `
+    <div class="end-stat"><span class="esl">Chapters</span><span class="esv">${RUN.chaptersEscaped}/10</span></div>
+    <div class="end-stat"><span class="esl">Final XP</span><span class="esv">${RUN.xp}</span></div>
+    <div class="end-stat"><span class="esl">Gold Left</span><span class="esv">${RUN.gold}</span></div>
+    <div class="end-stat"><span class="esl">Words</span><span class="esv">${RUN.totalWords}</span></div>
+  `;
+  showScreen('end');
+}
+
+function resetGame() {
+  RUN = freshState();
+  showScreen('title');
+  buildTitlePips();
+}
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen-'+id).classList.add('active');
+}
+
+// ═══════════════════════════════════════
+// TILE / BAG LOGIC
+// ═══════════════════════════════════════
+
+function drawToRack() {
+  const need = 7 - C.rack.filter(t=>t!==null).length;
+  for (let i = 0; i < need && C.bag.length > 0; i++) {
+    const slot = C.rack.indexOf(null);
+    if (slot >= 0) C.rack[slot] = C.bag.pop();
+    else C.rack.push(C.bag.pop());
+  }
+  // Pad to 7 slots
+  while (C.rack.length < 7) C.rack.push(null);
+  checkBagEmpty();
+}
+
+function checkBagEmpty() {
+  if (!C.bagEmpty && C.bag.length === 0) {
+    C.bagEmpty = true;
+    document.getElementById('bag-notice').classList.add('show');
+    document.getElementById('escape-btn').style.display = 'inline-block';
+    addLog('The bag is empty. Play on or escape.', 'info');
+  }
+}
+
+// ═══════════════════════════════════════
+// BOARD ACTIONS
+// ═══════════════════════════════════════
+
+function selectTile(i) {
+  if (C.placed.find(p=>p.rackIdx===i)) return;
+  C.selTile = (C.selTile === i) ? null : i;
+  updateHint();
+  renderBoard();
+  renderRack();
+}
+
+function updateHint() {
+  document.getElementById('hint').textContent = C.selTile !== null
+    ? `"${C.rack[C.selTile]?.letter}" selected — click any empty cell to place it`
+    : 'Select a tile from your rack, then click any empty cell';
+}
+
+function inferDir() {
+  if (C.placed.length < 2) return C.dir;
+  const rows = [...new Set(C.placed.map(p=>p.r))];
+  const cols = [...new Set(C.placed.map(p=>p.c))];
+  if (rows.length > 1) return 'V';
+  if (cols.length > 1) return 'H';
+  return C.dir;
+}
+
+function placeTile(r, c) {
+  if (C.selTile === null) return;
+  if (C.board[r][c]) return; // occupied
+  const tile = C.rack[C.selTile];
+  if (!tile) return;
+
+  let letter = tile.letter;
+  if (letter === '?') {
+    letter = (prompt('Enter letter for blank:') || '').toUpperCase().trim();
+    if (!/^[A-Z]$/.test(letter)) return;
+  }
+
+  C.board[r][c] = { letter, pts: tile.pts, placed: 'current' };
+  C.placed.push({ r, c, rackIdx: C.selTile });
+  C.selTile = null;
+  updateHint();
+  renderAll();
+  updatePreview();
+}
+
+function recallOne(r, c) {
+  const i = C.placed.findIndex(p=>p.r===r&&p.c===c);
+  if (i < 0) return;
+  C.board[r][c] = null;
+  C.placed.splice(i, 1);
+  renderAll();
+  updatePreview();
+}
+
+function recallAll() {
+  C.placed.forEach(({r,c}) => { C.board[r][c] = null; });
+  C.placed = [];
+  C.selTile = null;
+  renderAll();
+  updatePreview();
+}
+
+function exchangeTiles() {
+  if (C.bag.length < 7) { showToast('Bag too small to exchange!'); return; }
+  recallAll();
+  const held = C.rack.filter(t=>t!==null);
+  held.forEach(t => C.bag.unshift(t));
+  C.rack = Array(7).fill(null);
+  shuffle(C.bag);
+  drawToRack();
+  addLog('Tiles exchanged.', 'info');
+  renderAll();
+}
+
+// ═══════════════════════════════════════
+// WORD VALIDATION & SCORING
+// ═══════════════════════════════════════
+
+function playWord() {
+  if (C.placed.length === 0) { showToast('Place at least one tile!'); return; }
+
+  const result = validateAndScore();
+  if (!result.valid) { showToast(result.error); return; }
+
+  // Commit tiles
+  C.placed.forEach(({r,c,rackIdx}) => {
+    C.board[r][c].placed = 'permanent';
+    C.rack[rackIdx] = null;
+  });
+
+  // Check special squares triggered
+  let xpMult = 1;
+  let pendingEvents = [];
+  C.placed.forEach(({r,c}) => {
+    const key = `${r},${c}`;
+    const sp = C.specials[key];
+    if (sp && !C.triggeredSpecials[key]) {
+      C.triggeredSpecials[key] = true;
+      pendingEvents.push({ key, sp, r, c });
+    }
+  });
+
+  // Compute base XP
+  let baseXP = result.xp;
+  const bingo = C.placed.length === 7;
+  if (bingo) baseXP += 15;
+
+  // Apply power: double XP
+  if (RUN.powers.find(p=>p.id==='double_xp' && p.active)) {
+    baseXP *= 2;
+    const pw = RUN.powers.find(p=>p.id==='double_xp');
+    pw.active = false; pw.charges--;
+    if (pw.charges <= 0) RUN.powers = RUN.powers.filter(p=>p.id!=='double_xp');
+  }
+
+  // Collect special effects
+  let totalXPDelta = baseXP;
+  let goldGained = 0;
+
+  pendingEvents.forEach(({key, sp, r, c}) => {
+    if (sp.type === 'multi') {
+      totalXPDelta = Math.round(totalXPDelta * sp.power);
+    } else if (sp.type === 'chest') {
+      goldGained += sp.gold;
+    } else if (sp.type === 'monster') {
+      const ward = RUN.powers.find(p=>p.id==='safe_word' && p.active);
+      if (ward) {
+        ward.active = false;
+        addLog('Warding Glyph blocked the monster!', 'special');
+      } else {
+        totalXPDelta -= sp.xpLoss;
+      }
+    }
+  });
+
+  // Apply
+  RUN.xp = Math.max(0, RUN.xp + totalXPDelta);
+  RUN.gold += goldGained;
+  RUN.totalWords++;
+  C.wordsThisChapter++;
+
+  // Log
+  const wordStr = result.words.join(', ');
+  addLog(`${wordStr} → +${totalXPDelta} XP${bingo ? ' (BINGO!)' : ''}`, totalXPDelta >= 0 ? 'good' : 'bad');
+  if (goldGained > 0) addLog(`⬡ Found ${goldGained} gold in a treasure chest!`, 'gold');
+  pendingEvents.forEach(({sp}) => {
+    if (sp.type === 'multi') addLog(`× Multiplier! ×${sp.power}`, 'special');
+    if (sp.type === 'monster') addLog(`! Monster struck for -${sp.xpLoss} XP!`, 'bad');
+  });
+
+  // Score pop
+  spawnPop(C.placed[0].r, C.placed[0].c, `${totalXPDelta>=0?'+':''}${totalXPDelta}`);
+
+  C.placed = [];
+
+  // Show modal for special events
+  if (pendingEvents.length > 0) {
+    showEventModal(pendingEvents[0], totalXPDelta, goldGained);
+  }
+
+  drawToRack();
+
+  // Check win condition
+  if (RUN.xp >= C.target && !C.bagEmpty) {
+    // Bag still has tiles — offer to escape or keep going
+    addLog(`Target ${C.target} XP reached! You may escape or keep playing.`, 'good');
+    document.getElementById('escape-btn').style.display = 'inline-block';
+  }
+  if (C.bagEmpty && RUN.xp >= C.target) {
+    // Auto prompt escape
+    addLog(`Target reached with empty bag. Escape when ready!`, 'good');
+  }
+
+  renderAll();
+}
+
+function showEventModal(event, xpDelta, gold) {
+  const {sp} = event;
+  const titleEl = document.getElementById('modal-title');
+  const bodyEl = document.getElementById('modal-body');
+  if (sp.type === 'multi') {
+    titleEl.textContent = `✦ Rune of Power ×${sp.power}`;
+    titleEl.className = 'multi';
+    bodyEl.textContent = `Your word landed on an ancient multiplier rune! XP for this play multiplied by ${sp.power}.`;
+  } else if (sp.type === 'chest') {
+    titleEl.textContent = '⬡ Treasure Chest';
+    titleEl.className = 'chest';
+    bodyEl.textContent = `A hidden chest bursts open! You find ${sp.gold} gold. Spend it between chapters at the Waystation.`;
+  } else {
+    titleEl.textContent = '☠ Monster Encounter';
+    titleEl.className = 'monster';
+    bodyEl.textContent = `A dungeon creature attacks! You lose ${sp.xpLoss} XP in the struggle.`;
+  }
+  document.getElementById('modal').classList.add('open');
+}
+
+function closeModal() {
+  document.getElementById('modal').classList.remove('open');
+  renderAll();
+}
+
+// ─── validation ───
+
+function validateAndScore() {
+  const placed = C.placed;
+  if (!placed.length) return { valid:false, error:'No tiles placed.' };
+
+  const rows = [...new Set(placed.map(p=>p.r))];
+  const cols = [...new Set(placed.map(p=>p.c))];
+  if (rows.length > 1 && cols.length > 1) return { valid:false, error:'Tiles must be in a row or column!' };
+
+  const hasPerm = C.board.some(row=>row.some(t=>t?.placed==='permanent'));
+  if (!hasPerm) {
+    if (!placed.some(p=>p.r===7&&p.c===7)) return { valid:false, error:'First word must pass through the center!' };
+  } else {
+    const touches = placed.some(p => adjacentToPerm(p.r,p.c));
+    if (!touches) return { valid:false, error:'Must connect to an existing word!' };
+  }
+
+  const words = [];
+  let totalXP = 0;
+
+  const mainDir = rows.length > 1 ? 'V' : cols.length > 1 ? 'H' : inferDir();
+  const main = getWord(placed, mainDir);
+  if (!main || main.word.length < 2) return { valid:false, error:'Word must be at least 2 letters.' };
+  // VALIDATION SUSPENDED FOR PLAYTESTING — re-enable before beta
+  words.push(main.word);
+  totalXP += main.xp;
+
+  const crossDir = mainDir === 'H' ? 'V' : 'H';
+  for (const p of placed) {
+    const cross = getCross(p.r, p.c, crossDir);
+    if (cross && cross.word.length >= 2) {
+      words.push(cross.word);
+      totalXP += cross.xp;
+    }
+  }
+
+  return { valid:true, words, xp: totalXP };
+}
+
+function adjacentToPerm(r,c) {
+  return [[-1,0],[1,0],[0,-1],[0,1]].some(([dr,dc]) => {
+    const nr=r+dr,nc=c+dc;
+    return nr>=0&&nr<15&&nc>=0&&nc<15&&C.board[nr][nc]?.placed==='permanent';
+  });
+}
+
+function getWord(placed, dir) {
+  const isH = dir==='H';
+  const fixed = isH ? placed[0].r : placed[0].c;
+  let start = isH ? Math.min(...placed.map(p=>p.c)) : Math.min(...placed.map(p=>p.r));
+  let end   = isH ? Math.max(...placed.map(p=>p.c)) : Math.max(...placed.map(p=>p.r));
+
+  while (start>0) {
+    const t = isH ? C.board[fixed][start-1] : C.board[start-1][fixed];
+    if (t) start--; else break;
+  }
+  while (end<14) {
+    const t = isH ? C.board[fixed][end+1] : C.board[end+1][fixed];
+    if (t) end++; else break;
+  }
+
+  let word='', xp=0;
+  for (let i=start;i<=end;i++) {
+    const t = isH ? C.board[fixed][i] : C.board[i][fixed];
+    if (!t) return null;
+    word += t.letter;
+    xp += t.pts;
+  }
+  return {word, xp};
+}
+
+function getCross(r,c,dir) {
+  const isH = dir==='H';
+  let start = isH ? c : r;
+  let end   = isH ? c : r;
+  while (start>0) { const t=isH?C.board[r][start-1]:C.board[start-1][c]; if(t)start--;else break; }
+  while (end<14)  { const t=isH?C.board[r][end+1]  :C.board[end+1][c];   if(t)end++;  else break; }
+  if (start===end) return null;
+  let word='',xp=0;
+  for (let i=start;i<=end;i++) {
+    const t=isH?C.board[r][i]:C.board[i][c];
+    if(!t) return null;
+    word+=t.letter; xp+=t.pts;
+  }
+  return {word,xp};
+}
+
+function updatePreview() {
+  if (!C.placed.length) {
+    document.getElementById('prev-word').textContent='—';
+    document.getElementById('prev-score').textContent='';
+    return;
+  }
+  const res = validateAndScore();
+  if (res.valid) {
+    document.getElementById('prev-word').textContent = res.words.join(', ');
+    document.getElementById('prev-score').textContent = `+${res.xp} XP preview`;
+  } else {
+    document.getElementById('prev-word').textContent = res.error;
+    document.getElementById('prev-score').textContent = '';
+  }
+}
+
+// ═══════════════════════════════════════
+// RENDER
+// ═══════════════════════════════════════
+
+function renderAll() {
+  renderBoard();
+  renderRack();
+  renderStats();
+  renderPowers();
+}
+
+function renderBoard() {
+  const grid = document.getElementById('board-grid');
+  grid.innerHTML = '';
+
+  for (let r=0;r<15;r++) {
+    for (let c=0;c<15;c++) {
+      const cell = document.createElement('div');
+      cell.className = 'cell';
+      const key = `${r},${c}`;
+      const boardTile = C.board[r][c];
+      const placing = C.placed.find(p=>p.r===r&&p.c===c);
+
+      if (boardTile) {
+        // Has a tile — show square type if triggered
+        const triggered = C.triggeredSpecials[key];
+        const sp = C.specials[key];
+        if (triggered && sp) {
+          cell.classList.add(`sq-${sp.type}`);
+          const lbl = document.createElement('div');
+          lbl.className = `sq-label ${sp.type}`;
+          lbl.textContent = sp.type==='multi' ? `×${sp.power}` : sp.type==='chest' ? '⬡' : '☠';
+          cell.appendChild(lbl);
+        } else {
+          cell.classList.add(key==='7,7' ? 'sq-center' : 'empty');
+        }
+
+        if (placing) cell.classList.add('placing');
+
+        const tileEl = document.createElement('div');
+        tileEl.className = 'tile';
+        tileEl.innerHTML = `<span class="tl">${boardTile.letter}</span><span class="tp">${boardTile.pts}</span>`;
+        cell.appendChild(tileEl);
+
+        if (placing) { cell.onclick = ()=>recallOne(r,c); cell.style.cursor='pointer'; }
+
+      } else {
+        // Empty cell — always visible
+        const sp = C.specials[key];
+        const triggered = C.triggeredSpecials[key];
+
+        if (key === '7,7') {
+          cell.classList.add('sq-center');
+          const lbl = document.createElement('div');
+          lbl.className = 'sq-label center';
+          lbl.textContent = '★';
+          cell.appendChild(lbl);
+        } else if (sp && !triggered) {
+          cell.classList.add('special-hidden');
+          cell.style.borderColor = 'rgba(100,100,200,0.35)';
+        } else {
+          cell.classList.add('empty');
+        }
+
+        // Any empty cell is a valid drop target when a tile is selected
+        if (C.selTile !== null) {
+          cell.classList.add('target');
+          cell.onclick = ()=>placeTile(r,c);
+        }
+      }
+
+      grid.appendChild(cell);
+    }
+  }
+}
+
+// (free placement — any empty cell is valid; validation happens at commit)
+
+function renderRack() {
+  const rackEl = document.getElementById('rack');
+  rackEl.innerHTML = '';
+  C.rack.forEach((tile,i) => {
+    if (!tile) return;
+    const el = document.createElement('div');
+    el.className = 'rtile';
+    if (C.selTile===i) el.classList.add('sel');
+    if (C.placed.find(p=>p.rackIdx===i)) el.classList.add('used');
+    el.innerHTML = `<span class="tl">${tile.letter}</span><span class="tp">${tile.pts}</span>`;
+    el.onclick = ()=>selectTile(i);
+    rackEl.appendChild(el);
+  });
+}
+
+function renderStats() {
+  const xp = RUN.xp, tgt = C.target;
+  const pct = Math.min(100, Math.round(xp/tgt*100));
+  document.getElementById('xp-cur').textContent = xp + ' XP';
+  document.getElementById('xp-tgt').textContent = '/ ' + tgt;
+  const bar = document.getElementById('xp-bar');
+  bar.style.width = pct + '%';
+  bar.className = 'xp-bar-fill' + (xp >= tgt ? ' over' : '');
+
+  document.getElementById('h-xp').textContent = xp;
+  document.getElementById('h-gold').textContent = RUN.gold;
+  document.getElementById('h-bag').textContent = C.bag.length;
+  document.getElementById('s-bag').textContent = C.bag.length;
+  document.getElementById('s-rack').textContent = C.rack.filter(t=>t!==null).length;
+  document.getElementById('s-gold').textContent = RUN.gold;
+  document.getElementById('s-words').textContent = C.wordsThisChapter;
+}
+
+function renderPowers() {
+  const el = document.getElementById('powers-list');
+  if (!RUN.powers.length) {
+    el.innerHTML = '<div class="no-powers">None yet — visit the shop between chapters.</div>';
+    return;
+  }
+  el.innerHTML = '';
+  RUN.powers.forEach(pw => {
+    const d = document.createElement('div');
+    d.className = 'power-item' + (pw.charges<=0?' disabled':'') + (pw.active?' active':'');
+    d.innerHTML = `<div class="power-name">${pw.name}</div><div class="power-desc">${pw.desc}</div><div class="power-charges">${pw.passive?'∞':pw.charges}</div>`;
+    d.onclick = ()=>activatePower(pw.id);
+    el.appendChild(d);
+  });
+}
+
+// ═══════════════════════════════════════
+// POWERS
+// ═══════════════════════════════════════
+
+const POWER_DEFS = [
+  { id:'double_xp',   name:'Rune Sight',    desc:'Next word grants ×2 XP.',         cost:5,  charges:2, passive:false },
+  { id:'safe_word',   name:'Warding Glyph', desc:'Next monster deals 0 XP damage.',  cost:4,  charges:2, passive:false },
+  { id:'quick_swap',  name:'Quick Swap',    desc:'Swap 3 tiles without losing turn.',cost:4,  charges:2, passive:false },
+  { id:'bingo_bonus', name:'Bingo Bonus',   desc:'Bingos grant +30 extra XP.',       cost:6,  charges:0, passive:true  },
+  { id:'chest_boost', name:'Deep Pockets',  desc:'Chests yield +3 extra gold.',      cost:5,  charges:0, passive:true  },
+];
+
+function activatePower(id) {
+  const pw = RUN.powers.find(p=>p.id===id);
+  if (!pw || pw.passive || pw.charges<=0 || pw.active) return;
+
+  if (id==='safe_word') {
+    pw.active = true;
+    pw.charges--;
+    addLog('Warding Glyph active — next monster is blocked.', 'special');
+    showToast('Next monster blocked!');
+    renderAll();
+  } else if (id==='quick_swap') {
+    recallAll();
+    const toSwap = C.rack.filter(t=>t!==null).slice(0,3);
+    toSwap.forEach(t=>C.bag.unshift(t));
+    C.rack = C.rack.map(t=>toSwap.includes(t)?null:t);
+    shuffle(C.bag);
+    drawToRack();
+    pw.charges--;
+    addLog('Quick Swap: 3 tiles swapped, turn preserved.', 'special');
+    showToast('Tiles swapped!');
+    renderAll();
+  } else if (id==='double_xp') {
+    pw.active = true;
+    addLog('Rune Sight active — next word ×2 XP.', 'special');
+    showToast('×2 XP for next word!');
+    renderAll();
+  }
+}
+
+// ═══════════════════════════════════════
+// SHOP
+// ═══════════════════════════════════════
+
+const SHOP_TILES = [
+  { letter:'S', cost:3 }, { letter:'E', cost:2 }, { letter:'A', cost:2 },
+  { letter:'R', cost:2 }, { letter:'T', cost:2 }, { letter:'I', cost:2 },
+  { letter:'N', cost:2 }, { letter:'L', cost:2 }, { letter:'H', cost:3 },
+  { letter:'C', cost:3 }, { letter:'M', cost:3 }, { letter:'P', cost:3 },
+  { letter:'B', cost:4 }, { letter:'F', cost:4 }, { letter:'G', cost:3 },
+  { letter:'W', cost:4 }, { letter:'Y', cost:4 }, { letter:'K', cost:5 },
+  { letter:'V', cost:5 }, { letter:'?', cost:6 },
+];
+
+function populateShop() {
+  // Powers — pick 3 random not already owned
+  const shopPowersEl = document.getElementById('shop-powers');
+  shopPowersEl.innerHTML = '';
+  const available = POWER_DEFS.filter(p => !RUN.powers.find(r=>r.id===p.id));
+  const offered = shuffle([...available]).slice(0,3);
+  if (!offered.length) {
+    shopPowersEl.innerHTML = '<div style="font-size:0.78rem;color:var(--text2);font-style:italic;">All powers acquired.</div>';
+  }
+  offered.forEach(pw => {
+    const cantAfford = RUN.gold < pw.cost;
+    const card = document.createElement('div');
+    card.className = 'shop-card' + (cantAfford?' cant-afford':'');
+    card.innerHTML = `<h4>${pw.name}</h4><p>${pw.desc}</p><div class="shop-price">⬡${pw.cost}</div>`;
+    card.onclick = ()=>{ if(cantAfford) return; buyPower(pw, card); };
+    shopPowersEl.appendChild(card);
+  });
+
+  // Tiles
+  const shopTilesEl = document.getElementById('shop-tiles');
+  shopTilesEl.innerHTML = '';
+  const offeredTiles = shuffle([...SHOP_TILES]).slice(0, 12);
+  offeredTiles.forEach(st => {
+    const cantAfford = RUN.gold < st.cost;
+    const el = document.createElement('div');
+    el.className = 'shop-tile' + (cantAfford?' cant-afford':'');
+    el.innerHTML = `<span class="price">⬡${st.cost}</span><span class="tl">${st.letter}</span><span class="tp">${TILE_PTS[st.letter]||0}</span>`;
+    el.onclick = ()=>{ if(cantAfford) return; buyTile(st, el); };
+    shopTilesEl.appendChild(el);
+  });
+
+  document.getElementById('shop-gold').textContent = RUN.gold;
+}
+
+function buyPower(pw, card) {
+  if (RUN.gold < pw.cost) return;
+  RUN.gold -= pw.cost;
+  RUN.powers.push({ ...pw, active: false });
+  card.classList.add('sold');
+  card.innerHTML += '<div class="shop-sold-label">Acquired</div>';
+  card.onclick = null;
+  document.getElementById('shop-gold').textContent = RUN.gold;
+  showToast(`${pw.name} acquired!`);
+}
+
+function buyTile(st, el) {
+  if (RUN.gold < st.cost) return;
+  RUN.gold -= st.cost;
+  RUN.carryTiles.push(st.letter);
+  el.style.borderColor = 'var(--green)';
+  el.style.opacity = '0.5';
+  el.onclick = null;
+  document.getElementById('shop-gold').textContent = RUN.gold;
+  showToast(`${st.letter} tile added to next bag!`);
+}
+
+// ═══════════════════════════════════════
+// UTILS
+// ═══════════════════════════════════════
+
+function shuffle(arr) {
+  for (let i=arr.length-1;i>0;i--) { const j=Math.floor(Math.random()*(i+1)); [arr[i],arr[j]]=[arr[j],arr[i]]; }
+  return arr;
+}
+
+function addLog(msg, type='info') {
+  const el = document.getElementById('log');
+  const div = document.createElement('div');
+  div.className = `log-entry ${type}`;
+  div.textContent = msg;
+  el.prepend(div);
+  while (el.children.length > 25) el.removeChild(el.lastChild);
+}
+
+let toastT;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastT);
+  toastT = setTimeout(()=>t.classList.remove('show'), 2400);
+}
+
+function spawnPop(r, c, text) {
+  const grid = document.getElementById('board-grid');
+  const cells = grid.querySelectorAll('.cell');
+  const cell = cells[r*15+c];
+  if (!cell) return;
+  const rect = cell.getBoundingClientRect();
+  const pop = document.createElement('div');
+  pop.className = 'score-pop';
+  pop.textContent = text;
+  pop.style.cssText = `left:${rect.left+rect.width/2}px;top:${rect.top}px;color:${text.startsWith('-')?'var(--red)':'var(--green)'};font-size:1.1rem;`;
+  document.body.appendChild(pop);
+  setTimeout(()=>pop.remove(), 1300);
+}
+
+// ═══════════════════════════════════════
+// WORD LIST (compact — ~2000 common words)
+// ═══════════════════════════════════════
+const WORDS = new Set(`A I AN AT BE BY DO GO HE IF IN IS IT ME MY NO OF ON OR SO TO UP US WE
+ACE ADD AGE AGO AID AIM AIR ALL AND ANT APE ARC ARE ARM ART ASK ATE AWE AXE
+BAD BAG BAN BAR BAT BED BIG BIT BOW BOX BOY BUD BUG BUN BUS BUT BUY
+CAB CAN CAP CAR CAT COB COD COP COT COW CRY CUB CUP CUT DAD DAM DAY DEN DEW DIG DIM DIP DOT DRY DUG DUO DYE
+EAR EAT EEL EGG ELF ELK ELM END ERA EVE EWE EYE FAD FAN FAR FAT FAX FED FEW FIG FIN FIT FIX FLY FOE FOG FOR FOX FRY FUN FUR
+GAB GAP GAS GEL GEM GIN GNU GOB GOD GOT GUM GUN GUT GUY HAD HAM HAS HAT HAY HEM HEN HER HID HIM HIP HIT HOG HOP HOT HOW HUB HUG HUM HUT
+ICE ILL IMP INK ION IRE IRK IVY JAB JAM JAR JAW JAY JET JIG JOB JOG JOT JOY JUG JUT KEG KID KIT
+LAD LAG LAP LAW LAX LAY LEA LED LEG LET LID LIP LIT LOG LOT LOW MAD MAN MAP MAR MAT MAW MAY MEN MET MOB MOD MOM MOP MOW MUD MUG MUM
+NAB NAG NAP NAY NET NEW NIB NIT NOD NOR NOT NOW NUB NUN NUT OAK OAR OAT ODD ODE OWE OWL OWN
+PAD PAL PAN PAR PAT PAW PAY PEA PEG PEN PER PET PIE PIG PIN PIT PLY POD POP POT POW PRY PUB PUN PUP PUT
+RAG RAM RAN RAP RAT RAW RAY RED REF RIB RID RIG RIM RIP ROB ROD ROT ROW RUB RUG RUM RUN RUT RYE
+SAC SAG SAP SAT SAW SAY SEA SET SEW SIP SIR SIT SIX SKI SKY SOB SOD SON SOP SOT SOW SOY SPA SPY STY SUB SUM SUN SUP
+TAB TAD TAN TAP TAR TAT TAX TEA TEN TIE TIN TIP TOE TON TOO TOP TOT TOW TOY TUB TUG TUN TWO URN USE
+VAN VAT VET VIA VIE VOW WAD WAG WAR WAS WAX WAY WEB WED WET WHO WIG WIN WIT WOE WOK WON WOO WOW YAK YAM YAP YEA YEP YES YET YEW ZAP ZED ZEN ZIT
+ABLE ACHE ACID ACME ACRE AGED AIDE AIRY ALSO ALTO AMEN ARCH AREA ARTY ASHY ATOM AUNT AVID AWAY AWED AWRY AXLE AXIS
+BABY BACK BAIL BAIT BAKE BALD BALE BALL BALM BAND BANE BANG BANK BARB BARE BARK BARN BASE BASH BASK BASS BAUD BAWL BEAD BEAM BEAN BEAR BEAT BEER BELT BEND BILE BILL BIND BIRD BITE BLOT BLOW BLUE BLUR BOAR BOAT BODE BOLD BOLT BONE BOOK BOOM BOOT BORE BORN BOTH BRAG BRAN BREW BROW BUFF BULB BULL BUMP BUNK BURN BURP
+CAGE CAKE CALL CALM CAME CAPE CARE CASE CASH CAST CAVE CELL CHAP CHAT CHIP CHOP CITE CLAD CLAM CLAP CLAW CLAY CLIP CLUB CLUE COAL COAT COIL COIN COLA COLD COME CONE COOK COOL CORE CORK CORN COST COZY CRAB CRAM CREW CROP CROW CURE CURL
+DACE DAMP DARE DARK DART DASH DATE DAWN DAZE DEAD DEAL DEAN DEAR DEBT DECK DEED DEEP DEFT DENT DENY DIET DILL DINE DIRT DISH DISK DIVE DOCK DOLE DOME DONE DOPE DOTE DOVE DRAB DRAG DRAW DREW DRIP DROP DRUM DUAL DUEL DULL DUMB DUMP DUNE DUSK DUST DUTY
+EACH EARL EARN EASE EAST EASY EDGE EMIT EPIC EVEN EVER EVIL EXAM
+FACE FACT FAIL FAIR FAKE FALL FAME FANG FAST FATE FAWN FAZE FEAT FEEL FELL FELT FEND FERN FEUD FILE FILL FILM FIND FINE FIRE FIRM FISH FIST FIVE FLAG FLAT FLAW FLAX FLEA FLED FLEW FLEX FLIP FLIT FLOW FOAM FOLD FOLK FOND FONT FOOD FOOL FOOT FORD FORE FORK FORM FORT FOUL FOUR FREE FROM FUEL FULL FUME FUND FURY FUSE FUZZ
+GALE GAME GANG GASP GATE GAVE GAZE GEAR GILD GILL GIVE GLAD GLEE GLOW GLUM GLUT GNAW GOAL GOAD GOLD GOLF GONE GOOD GOON GORE GOWN GRAB GRAM GRAY GREW GRID GRIN GRIP GRIT GROW GRUB GULF GULL GULP GUSH GUST
+HACK HAIL HAIR HALE HALF HALL HALT HAND HANG HARD HARE HARM HARP HASH HAUL HAVE HAWK HAZE HEAD HEAL HEAP HEAR HEAT HEED HEEL HEFT HELM HELP HERE HEWN HIGH HIKE HILL HINT HOME HONE HOOP HOPE HORN HOSE HOST HUGE HULK HULL HUMP HUNT HURL HYMN
+IDEA IDLE INCH INTO IRON ISLE JADE JAIL JEST JOIN JOKE JOLT JUMP JUST KEEN KEEP KICK KILL KIND KING KNEW KNOB KNOT KNOW
+LACE LACK LAID LAKE LAME LAMP LAND LANE LARD LARK LAST LATE LAUD LAVA LAWN LAZY LEAD LEAF LEAK LEAN LEAP LEFT LEND LENS LESS LEST LIFE LIFT LIKE LIME LIMP LINE LINK LION LIST LIVE LOAD LOAM LOAN LOFT LOIN LONE LONG LOOK LOOM LOON LOOP LORE LOSE LOUT LOVE LUGE LULL LUMP LURE LURK LUSH LUST
+MACE MADE MAKE MALE MALL MANE MANY MARE MARK MAST MATE MAZE MEAD MEAL MEAN MELD MELT MERE MESH MICE MILD MILE MILK MILL MIND MINE MINT MIRE MIST MODE MOLE MORE MOSS MOST MOTE MOTH MOVE MUCH MUCK MULE MUSK MUST MYTH
+NAIL NAME NAPE NAVE NEAR NEAT NEED NEST NEWS NEXT NICE NINE NODE NONE NORM NOSE NOTE NOUN
+OATH OBEY OGRE ONCE ONLY OPEN ORAL ORCA OURS OVAL OVEN OVER PACE PACK PACT PAGE PAIN PALE PALM PANG PARK PART PASS PAST PATH PAVE PAWN PEAK PEAL PEAR PEAT PEEK PEEL PEER PELT PEST PICK PIER PILE PINE PINK PIPE PLAN PLAY PLOD PLOT PLOW PLUG PLUM PLUS POET POLE POLL POND POOR POPE PORE POSE POSH POST POUR PRAY PREY PRIM PROD PROP PULL PUMP PURE PUSH
+RACE RACK RAGE RAID RAIL RAIN RAKE RAMP RANK RANT RAPT RASH RATE RAVE READ REAL REAP REEL REIN RELY REND RENT REST RICE RICH RIDE RIFE RIFT RING RIOT RISE RISK RITE ROAM ROAD ROAR ROBE ROCK ROMP ROOF ROOK ROPE ROSE ROSY ROVE RUDE RUIN RULE RUSH RUST
+SAFE SAGE SAIL SAKE SAND SANE SANG SANK SASH SEAL SEAM SEAR SEED SEEK SEEM SEEN SEEP SELF SELL SHED SHIN SHIP SHOE SHOT SHOW SHUT SICK SIDE SIFT SIGH SILK SILL SILO SING SINK SKIN SKIP SLAM SLAP SLAT SLAY SLIM SLIP SLIT SLOT SLOW SLUG SNAP SNIP SNOB SNOW SOAK SOAP SOAR SOCK SOIL SOLE SOMA SOME SONG SOON SORE SORT SOUL SOUP SOUR SPAN SPAR SPIT SPOT STAR STAY STEM STEP STEW STIR STOP STOW STUB STUD STUN SUCH SUIT SULK SURF SWAB SWAM SWAN SWAP SWAT SWAY SWIM SWUM
+TACK TAKE TALE TALK TALL TAME TANG TAPE TASK TAUT TEAM TEAR TELL TEND TENT TEST TEXT THAN THAT THEM THEN THEY THIN THUD TICK TILE TILL TIME TINT TIRE TOAD TOIL TOLL TOMB TONE TONG TOOL TORE TORN TOSS TOUR TRAP TRAY TREE TRIM TRIO TRIP TROD TRUE TUBE TUCK TUFT TUNE TURF TURN TUSK TWIN TYPE
+UGLY UNDO UPON USED VAIN VALE VARY VEIL VEIN VEND VENT VERB VERY VEST VIEW VINE VOID VOLE VOLT
+WADE WAIL WAIT WAKE WALK WALL WANE WARP WART WASH WASP WAVE WEAK WEAL WEAN WEED WEEK WELL WEND WENT WERE WEST WHAT WHEN WHIM WHIP WIDE WICK WIFE WILD WILL WILT WIND WINE WING WINK WISE WISH WITH WOKE WOMB WORD WORE WORM WORN WRIT YARD YARN YAWN YEAR YELL YOUR ZEAL ZERO ZEST ZINC ZONE ZOOM
+ABIDE ABOUT ABOVE ABUSE ACHED ACORN ADOBE ADORE AFTER AGAIN AGILE AGONY AGREE AHEAD ALBUM ALGAE ALIEN ALIGN ALIKE ALIVE ALLAY ALLEY ALLOW ALOFT ALONG ALTER AMBER AMBLE AMEND AMONG AMUSE ANGEL ANGER ANGLE ANGRY ANVIL APART APPLE APPLY APRON ARDOR ARGUE ARISE ARMOR AROMA AROSE ARROW ASHES ATLAS ATONE ATTIC AVAIL AVOID AWAKE AWASH AWFUL AWOKE
+BAKED BAKER BARON BASIC BASIL BASIN BASIS BATCH BEACH BELOW BERRY BLACK BLADE BLAME BLAND BLANK BLAZE BLEND BLESS BLIND BLOOD BLOOM BOARD BONUS BOOST BRAID BRAND BRAVE BREAD BREAK BRICK BRIDE BRINE BRING BROAD BROOK BROTH BROWN BRUSH BUILD BUILT BUYER
+CACHE CARGO CARRY CATCH CAUSE CHAIN CHALK CHAMP CHANT CHEAP CHEEK CHEER CHEST CHIEF CHILD CHILL CHOIR CLAIM CLASH CLEAN CLEAR CLIMB CLING CLOCK CLONE CLOSE CLOTH CLOUD COACH COAST COULD COUNT COURT COVER CRACK CRAFT CRANE CRASH CRAZY CREEK CREEP CREST CRIME CRISP CROSS CROWD CROWN CRUEL CRUSH CURVE
+DAILY DANCE DECOY DECRY DELAY DELTA DENSE DEPOT DEPTH DRIFT DRINK DRIVE DRONE DROVE DROWN DWARF DWELL DYING
+EAGER EAGLE EARTH EIGHT EJECT ELITE EMPTY ENEMY ENJOY ENTER EQUAL ESSAY EVERY EXACT EXILE EXTRA
+FABLE FAINT FAIRY FAITH FANCY FEAST FIELD FIFTY FIGHT FINAL FIRST FIXED FLAME FLARE FLASH FLEET FLESH FLOCK FLOOD FLOOR FLOUR FLOWN FLUTE FOCAL FORCE FORGE FORTH FORUM FOUND FRANK FRAUD FRESH FRONT FROST FROZE FRUIT FULLY FUNNY
+GHOST GIANT GIVEN GLAND GLASS GLAZE GLEAM GLIDE GLINT GLOBE GLOOM GLORY GLOVE GOING GRACE GRAIN GRAND GRANT GRAPH GRASP GRASS GRAVE GREAT GREED GREEN GREET GRIEF GRILL GRIND GROAN GROIN GROVE GUARD GUESS GUIDE GUILD GUILE GUISE GULCH GUSTO
+HABIT HAPPY HARSH HASTE HAVEN HEART HEAVY HEDGE HENCE HERON HOARD HOIST HORSE HOTEL HOUSE HUMAN HUMOR HURRY
+IMAGE IMPLY INDEX INFER INNER INPUT ISSUE JEWEL JOUST JUDGE JUROR KNAVE KNIFE KNOCK KNEEL
+LARGE LASER LATER LAUGH LAYER LEARN LEASE LEAST LEAVE LEDGE LEGAL LEMON LEVEL LIGHT LIMIT LINEN LIVER LOCAL LODGE LOGIC LOVER LOWER LOYAL LUCID LUCKY LUNAR LUSTY
+MAGIC MAJOR MAKER MANOR MAPLE MARCH MARSH MATCH MAYBE MEANT MEDIA MERCY MERIT METAL MIGHT MIRTH MISER MOIST MONEY MONTH MORAL MOURN MOUSE MOUTH MOVED MUSIC MUSTY
+NAIVE NERVE NIGHT NOBLE NOISE NORTH NOTED NOVEL OCEAN OFFER OFTEN OLIVE ONSET OPERA ORBIT ORDER ORGAN OUTER OWNER
+PEACE PEARL PENNY PHASE PIANO PIECE PILOT PINCH PITCH PIXEL PLACE PLAIN PLANE PLANT PLATE PLAZA PLEAD PLEAT PLUME POINT POLAR PORCH POWER PRICE PRIDE PRIME PRIZE PROOF PROUD PROVE PULSE PURSE
+RADAR RADIO RAISE REALM REBEL REIGN RELAX REPAY RIDER RIGHT RIPEN RIVER ROAST ROBOT ROUGE ROUGH ROUND ROUTE ROVER ROYAL RUGBY RULER
+SAINT SALAD SAUCE SCALE SCENE SCORE SCOUT SCREW SENSE SHADE SHAKE SHALL SHAME SHAPE SHARE SHARP SHEAR SHEEN SHEEP SHEER SHELF SHELL SHIFT SHIRE SHIRT SHORE SHORT SHOUT SHOVE SIGHT SINCE SIXTH SIXTY SIZED SKILL SKULL SLING SLOPE SLOTH SLUMP SMALL SMART SMELL SMELT SMILE SMITE SMOKE SNAKE SNARE SNEER SOLAR SOLID SOLVE SORRY SOUTH SPACE SPARE SPARK SPEAR SPEED SPELL SPEND SPICE SPINE SPLIT SPOKE SPOON SPORT SQUAD SQUID STACK STAGE STAIN STAKE STAND STARK STATE STEAD STEED STEEL STIFF STILL STING STINK STOCK STONE STORE STORM STORY STOUT STOVE STRAP STRAW STRAY STRIP STUCK STUDY STUNG STYLE SUNNY SUPER SWEAR SWEAT SWEET SWEPT SWING SWORE SWORD SWORN
+TABLE TALON TASTE THORN THREE THREW THROW THUMB TIGER TIGHT TIMER TITLE TORCH TOTAL TOUCH TRACE TRACK TRADE TRAIL TRAIN TRAIT TRAMP TRASH TRICK TRIED TROOP TRUCK TRUMP TRUNK TRUST TRUTH TUNIC TWIST
+ULTRA UNCLE UNDER UNITE UNTIL UPPER UPSET URBAN USHER USUAL UTTER VALOR VENOM VERSE VIDEO VIGOR VIRAL VISIT VITAL VOCAL VOICE VOTER VOWEL
+WAFER WASTE WATCH WATER WEARY WEAVE WEIGH WEIRD WHEEL WHERE WHICH WHILE WHITE WHOLE WHOSE WIDER WITCH WOMAN WOMEN WORLD WORTH WOULD WOUND WRATH WRITE WROTE
+YACHT YOUNG YOURS YOUTH ZONAL
+ABOARD ACCENT ACCORD ACCUSE ACROSS AFFORD AFRAID AGENDA AGREED ALMOST AMOUNT ANCHOR ANNUAL ANSWER ANYONE AROUND ARTIST ASSERT ASSIGN ATTAIN ATTEND AUTHOR AUTUMN AVENUE AWHILE
+BATTLE BEAUTY BEFORE BEHALF BEHIND BELONG BITTER BOUNTY BRIDGE BRIGHT BROKEN BUCKET BUNDLE BURDEN BUTTON
+CANDLE CASTLE CAUGHT CENTER CHANCE CHANGE CHARGE CHOICE CHOOSE CHROME CIRCLE COMMIT COMMON CORNER COUNTY COUPLE CREATE CREDIT CRISIS CUSTOM
+DAMAGE DANGER DANGER DARING DEBATE DECIDE DEFEND DEFINE DEGREE DEMAND DEPEND DESIGN DETAIL DIFFER DINNER DIRECT DIVIDE DOLLAR DOMAIN DONATE DOUBLE DRIVEN DURING
+EFFECT EFFORT EITHER EMPLOY ENABLE ENGAGE ENSURE EXCEPT EXPAND EXPECT EXTEND
+FACTOR FAILED FALLEN FAMILY FAMOUS FATHER FIGURE FINGER FOLLOW FOREST FORGET FORMAL FORMER FOSTER FUTURE
+GARDEN GATHER GENTLE GLOBAL GOLDEN GRAVEL GROUND GROWTH GUIDED
+HAPPEN HARBOR HIDDEN HIDDEN HOLLOW HONEST HUNTER
+IMPACT INCOME INDEED INFORM INJECT INSIDE INTEND INVEST ISLAND
+KIDNEY KNIGHT
+LAUNCH LEADER LEAGUE LEGEND LISTEN LITTLE LIVELY LONELY LONGER LOSING LOVING LOWEST LUXURY
+MANNER MARKET MASTER MATTER MEMBER MENTAL METHOD MIDDLE MIRROR MODERN MOMENT MOTHER MOTION MOTIVE MUSCLE MUTUAL MYSELF NARROW NATION NATURE NEARLY NORMAL NOTICE NUMBER
+OBJECT OBTAIN OFFICE ONLINE OPTION OUTLAW OUTRUN OUTPUT OYSTER
+PARENT PARISH PARTLY PATENT PATROL PEOPLE PERIOD PERMIT PERSON PHRASE PLENTY POLICY PREFER PRETTY PRINCE PRISON PROFIT PROPER PUBLIC PURPLE
+RABBIT RATHER REASON RECENT RECORD REFORM REGARD REMAIN RENDER REPAIR REPEAT REPORT RESCUE REVEAL REVIEW REWARD RIBBON ROCKET ROTTEN RULING
+SAFETY SAMPLE SCHOOL SEARCH SEASON SECURE SELECT SHADOW SIGNAL SILVER SIMPLE SINGLE SISTER SLIGHT SMOOTH SOCIAL SORROW SOURCE SPIRIT SPRING STABLE STARVE STEADY STATUE STATUE STOLEN STRAIN STREET STRICT STRONG STRUCK STUPID SUBMIT SUFFER SUMMIT SUPPLY SURELY SYMBOL
+TARGET TERROR THANKS THEORY THINGS THROUGH THRUST TICKET TISSUE TITLED TONGUE TRAVEL TWELVE TWENTY
+UNABLE UNFOLD UNIQUE UNLESS UNLIKE URGENT
+VALLEY VARIED VICTIM VISION VIVID VOLUME WANDER WEAPON WEEKLY WEIGHT WINDOW WINTER WISDOM WITHIN WONDER WOODEN WORKER WORTHY WONDER
+YELLOW`.split(/\s+/).filter(Boolean));
+
+// init
+buildTitlePips();
+</script>
+</body>
+</html>

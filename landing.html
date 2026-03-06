@@ -1,0 +1,1027 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LEXDUNGEON — The Scrabble Roguelike</title>
+<link href="https://fonts.googleapis.com/css2?family=Uncial+Antiqua&family=IM+Fell+English:ital@0;1&family=Source+Code+Pro:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #1a1008;
+    --parchment: #f4e8c1;
+    --parchment-dark: #e8d49a;
+    --gold: #c9922a;
+    --gold-bright: #f0b740;
+    --blood: #8b1a1a;
+    --blood-bright: #c0392b;
+    --dungeon: #2a1f0e;
+    --stone: #4a3f2e;
+    --tile-bg: #f9f0d8;
+    --tile-border: #b8943f;
+    --blue-sq: #3a6ea8;
+    --green-sq: #2e7d52;
+    --red-sq: #8b1a1a;
+    --glow: rgba(201, 146, 42, 0.4);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--dungeon);
+    color: var(--parchment);
+    font-family: 'IM Fell English', serif;
+    overflow-x: hidden;
+    cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Ctext y='18' font-size='18'%3E🗡️%3C/text%3E%3C/svg%3E") 4 4, auto;
+  }
+
+  /* ── HERO ── */
+  .hero {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    overflow: hidden;
+    padding: 2rem;
+  }
+
+  .hero-bg {
+    position: absolute; inset: 0;
+    background:
+      radial-gradient(ellipse at 50% 0%, rgba(201,146,42,0.12) 0%, transparent 60%),
+      repeating-linear-gradient(
+        0deg,
+        transparent,
+        transparent 39px,
+        rgba(201,146,42,0.05) 40px
+      ),
+      repeating-linear-gradient(
+        90deg,
+        transparent,
+        transparent 39px,
+        rgba(201,146,42,0.05) 40px
+      );
+    animation: gridPulse 8s ease-in-out infinite;
+  }
+
+  @keyframes gridPulse {
+    0%, 100% { opacity: 0.6; }
+    50% { opacity: 1; }
+  }
+
+  .torches {
+    position: absolute;
+    top: 0; left: 0; right: 0; bottom: 0;
+    pointer-events: none;
+  }
+
+  .torch {
+    position: absolute;
+    font-size: 2.5rem;
+    animation: flicker 0.15s infinite alternate;
+    filter: drop-shadow(0 0 20px #f0b740);
+  }
+  .torch:nth-child(1) { top: 8%; left: 5%; animation-delay: 0s; }
+  .torch:nth-child(2) { top: 8%; right: 5%; animation-delay: 0.07s; }
+  .torch:nth-child(3) { bottom: 20%; left: 3%; animation-delay: 0.11s; font-size: 2rem; }
+  .torch:nth-child(4) { bottom: 20%; right: 3%; animation-delay: 0.04s; font-size: 2rem; }
+
+  @keyframes flicker {
+    0% { transform: scale(1) rotate(-1deg); filter: drop-shadow(0 0 20px #f0b740); }
+    100% { transform: scale(1.05) rotate(1deg); filter: drop-shadow(0 0 30px #f0b740) drop-shadow(0 0 8px #fff); }
+  }
+
+  .skull-trail {
+    position: absolute;
+    font-size: 1.2rem;
+    opacity: 0.08;
+    pointer-events: none;
+  }
+
+  .logo-wrap {
+    text-align: center;
+    position: relative;
+    z-index: 2;
+    animation: descend 1s cubic-bezier(.22,1,.36,1) both;
+  }
+
+  @keyframes descend {
+    from { transform: translateY(-60px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+  }
+
+  .logo-eyebrow {
+    font-family: 'Source Code Pro', monospace;
+    font-size: 0.75rem;
+    letter-spacing: 0.4em;
+    color: var(--gold);
+    text-transform: uppercase;
+    margin-bottom: 0.5rem;
+    opacity: 0.8;
+  }
+
+  .logo {
+    font-family: 'Uncial Antiqua', cursive;
+    font-size: clamp(4rem, 12vw, 9rem);
+    line-height: 0.9;
+    color: var(--parchment);
+    text-shadow:
+      0 0 60px var(--glow),
+      0 0 120px rgba(201,146,42,0.2),
+      4px 4px 0 var(--stone),
+      6px 6px 0 var(--dungeon);
+    letter-spacing: 0.05em;
+    animation: logoPulse 3s ease-in-out infinite;
+  }
+
+  @keyframes logoPulse {
+    0%, 100% { text-shadow: 0 0 60px var(--glow), 4px 4px 0 var(--stone), 6px 6px 0 var(--dungeon); }
+    50% { text-shadow: 0 0 80px rgba(201,146,42,0.7), 0 0 160px rgba(201,146,42,0.3), 4px 4px 0 var(--stone), 6px 6px 0 var(--dungeon); }
+  }
+
+  .logo-sub {
+    font-family: 'IM Fell English', serif;
+    font-style: italic;
+    font-size: clamp(1rem, 3vw, 1.6rem);
+    color: var(--gold-bright);
+    margin-top: 0.5rem;
+    letter-spacing: 0.08em;
+  }
+
+  .tagline {
+    margin-top: 2.5rem;
+    font-size: clamp(1.1rem, 2.5vw, 1.5rem);
+    font-style: italic;
+    color: var(--parchment-dark);
+    max-width: 600px;
+    text-align: center;
+    line-height: 1.6;
+    opacity: 0;
+    animation: fadeUp 0.8s 0.5s ease both;
+  }
+
+  @keyframes fadeUp {
+    from { transform: translateY(20px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+  }
+
+  .hero-tiles {
+    display: flex;
+    gap: 0.4rem;
+    margin-top: 2.5rem;
+    opacity: 0;
+    animation: fadeUp 0.8s 0.8s ease both;
+  }
+
+  .htile {
+    width: 52px; height: 52px;
+    background: var(--tile-bg);
+    border: 2px solid var(--tile-border);
+    border-radius: 4px;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Uncial Antiqua', cursive;
+    font-size: 1.5rem;
+    color: var(--ink);
+    box-shadow: 3px 3px 0 var(--stone), inset 0 0 8px rgba(201,146,42,0.15);
+    position: relative;
+    animation: tileWobble 0.4s ease both;
+    cursor: default;
+    transition: transform 0.15s, box-shadow 0.15s;
+  }
+  .htile:hover {
+    transform: translateY(-4px) rotate(-2deg);
+    box-shadow: 5px 7px 0 var(--stone);
+  }
+  .htile:nth-child(1) { animation-delay: 0.9s; }
+  .htile:nth-child(2) { animation-delay: 1.0s; }
+  .htile:nth-child(3) { animation-delay: 1.1s; }
+  .htile:nth-child(4) { animation-delay: 1.2s; }
+  .htile:nth-child(5) { animation-delay: 1.3s; }
+  .htile:nth-child(6) { animation-delay: 1.4s; }
+  .htile:nth-child(7) { animation-delay: 1.5s; }
+
+  @keyframes tileWobble {
+    from { transform: translateY(30px) rotate(10deg); opacity: 0; }
+    to { transform: translateY(0) rotate(0deg); opacity: 1; }
+  }
+
+  .tile-val {
+    position: absolute;
+    bottom: 2px; right: 4px;
+    font-size: 0.5rem;
+    font-family: 'Source Code Pro', monospace;
+    color: var(--stone);
+    font-weight: 700;
+  }
+
+  .cta-wrap {
+    margin-top: 2.5rem;
+    display: flex;
+    gap: 1rem;
+    flex-wrap: wrap;
+    justify-content: center;
+    opacity: 0;
+    animation: fadeUp 0.8s 1.7s ease both;
+  }
+
+  .btn-primary {
+    background: var(--gold);
+    color: var(--ink);
+    border: 2px solid var(--gold-bright);
+    padding: 0.8rem 2.2rem;
+    font-family: 'Uncial Antiqua', cursive;
+    font-size: 1.1rem;
+    cursor: pointer;
+    letter-spacing: 0.05em;
+    box-shadow: 4px 4px 0 var(--stone);
+    transition: transform 0.1s, box-shadow 0.1s;
+    text-decoration: none;
+    display: inline-block;
+  }
+  .btn-primary:hover {
+    transform: translate(-2px, -2px);
+    box-shadow: 6px 6px 0 var(--stone);
+    background: var(--gold-bright);
+  }
+  .btn-primary:active { transform: translate(1px, 1px); box-shadow: 2px 2px 0 var(--stone); }
+
+  .btn-ghost {
+    background: transparent;
+    color: var(--parchment);
+    border: 2px solid var(--stone);
+    padding: 0.8rem 2.2rem;
+    font-family: 'IM Fell English', serif;
+    font-style: italic;
+    font-size: 1.1rem;
+    cursor: pointer;
+    letter-spacing: 0.05em;
+    transition: border-color 0.2s, color 0.2s;
+    text-decoration: none;
+    display: inline-block;
+  }
+  .btn-ghost:hover { border-color: var(--gold); color: var(--gold); }
+
+  .scroll-hint {
+    position: absolute;
+    bottom: 2rem;
+    left: 50%;
+    transform: translateX(-50%);
+    font-family: 'Source Code Pro', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.3em;
+    color: var(--stone);
+    text-transform: uppercase;
+    animation: bounce 2s ease-in-out infinite;
+  }
+  @keyframes bounce {
+    0%, 100% { transform: translateX(-50%) translateY(0); }
+    50% { transform: translateX(-50%) translateY(6px); }
+  }
+
+  /* ── DIVIDER ── */
+  .divider {
+    text-align: center;
+    padding: 1rem 0;
+    color: var(--stone);
+    font-size: 1.4rem;
+    letter-spacing: 1rem;
+  }
+
+  /* ── PITCH ── */
+  .pitch {
+    background: linear-gradient(180deg, var(--dungeon) 0%, #1e1508 100%);
+    padding: 5rem 2rem;
+    text-align: center;
+    position: relative;
+  }
+
+  .pitch::before {
+    content: '';
+    display: block;
+    width: 100%;
+    height: 3px;
+    background: linear-gradient(90deg, transparent, var(--gold), transparent);
+    margin-bottom: 3rem;
+  }
+
+  .pitch-headline {
+    font-family: 'Uncial Antiqua', cursive;
+    font-size: clamp(1.6rem, 4vw, 2.8rem);
+    color: var(--gold-bright);
+    max-width: 800px;
+    margin: 0 auto 1.5rem;
+    line-height: 1.3;
+  }
+
+  .pitch-body {
+    font-size: clamp(1rem, 2vw, 1.25rem);
+    font-style: italic;
+    color: var(--parchment-dark);
+    max-width: 600px;
+    margin: 0 auto;
+    line-height: 1.8;
+  }
+
+  .pitch-body strong {
+    color: var(--gold-bright);
+    font-style: normal;
+  }
+
+  /* ── FEATURES ── */
+  .features {
+    padding: 5rem 2rem;
+    background: #1e1508;
+    position: relative;
+  }
+
+  .section-title {
+    font-family: 'Uncial Antiqua', cursive;
+    font-size: clamp(1.5rem, 3vw, 2.2rem);
+    color: var(--gold);
+    text-align: center;
+    margin-bottom: 3rem;
+    letter-spacing: 0.05em;
+  }
+
+  .features-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 1.5rem;
+    max-width: 1100px;
+    margin: 0 auto;
+  }
+
+  .feature-card {
+    background: rgba(42, 31, 14, 0.8);
+    border: 1px solid var(--stone);
+    border-top: 2px solid var(--gold);
+    padding: 1.8rem;
+    position: relative;
+    transition: transform 0.2s, border-top-color 0.2s;
+  }
+  .feature-card:hover {
+    transform: translateY(-4px);
+    border-top-color: var(--gold-bright);
+  }
+
+  .feature-icon {
+    font-size: 2.2rem;
+    margin-bottom: 0.8rem;
+    display: block;
+    filter: drop-shadow(0 0 8px rgba(201,146,42,0.5));
+  }
+
+  .feature-title {
+    font-family: 'Uncial Antiqua', cursive;
+    font-size: 1.15rem;
+    color: var(--gold-bright);
+    margin-bottom: 0.6rem;
+  }
+
+  .feature-desc {
+    font-size: 0.95rem;
+    color: var(--parchment-dark);
+    line-height: 1.65;
+  }
+
+  .feature-desc em {
+    color: var(--gold);
+  }
+
+  /* ── BOARD DEMO ── */
+  .board-section {
+    padding: 5rem 2rem;
+    background: linear-gradient(180deg, #1e1508 0%, var(--dungeon) 100%);
+    text-align: center;
+  }
+
+  .mini-board-wrap {
+    display: inline-block;
+    border: 3px solid var(--stone);
+    box-shadow: 0 0 40px rgba(201,146,42,0.2), inset 0 0 20px rgba(0,0,0,0.5);
+    padding: 1rem;
+    background: #16100a;
+    margin: 2rem auto;
+    position: relative;
+  }
+
+  .mini-board {
+    display: grid;
+    grid-template-columns: repeat(15, 1fr);
+    gap: 2px;
+    width: min(600px, 90vw);
+  }
+
+  .cell {
+    aspect-ratio: 1;
+    background: #2a1f10;
+    border: 1px solid #3a2e1a;
+    display: flex; align-items: center; justify-content: center;
+    font-size: clamp(0.35rem, 1.2vw, 0.7rem);
+    font-family: 'Uncial Antiqua', cursive;
+    color: var(--parchment);
+    position: relative;
+    transition: background 0.3s;
+  }
+  .cell.center {
+    background: rgba(201,146,42,0.25);
+    color: var(--gold-bright);
+  }
+  .cell.placed {
+    background: var(--tile-bg);
+    color: var(--ink);
+    font-size: clamp(0.5rem, 1.6vw, 0.9rem);
+    border-color: var(--tile-border);
+    box-shadow: inset 0 0 4px rgba(201,146,42,0.3);
+  }
+  .cell.multiplier {
+    background: var(--blue-sq);
+    font-size: clamp(0.3rem, 0.8vw, 0.55rem);
+    color: #fff;
+  }
+  .cell.treasure { background: var(--green-sq); color: #fff; font-size: 0.8rem; }
+  .cell.monster { background: var(--blood); color: #fff; font-size: 0.8rem; }
+  .cell.hidden-special { background: rgba(201,146,42,0.1); cursor: pointer; }
+  .cell.hidden-special:hover { background: rgba(201,146,42,0.25); }
+
+  .board-caption {
+    font-style: italic;
+    color: var(--stone);
+    font-size: 0.85rem;
+    margin-top: 0.5rem;
+  }
+
+  /* ── FLOORS ── */
+  .floors-section {
+    padding: 5rem 2rem;
+    background: #1e1508;
+  }
+
+  .floors-list {
+    max-width: 700px;
+    margin: 0 auto;
+    position: relative;
+  }
+
+  .floors-list::before {
+    content: '';
+    position: absolute;
+    left: 24px;
+    top: 0; bottom: 0;
+    width: 2px;
+    background: linear-gradient(180deg, var(--gold), var(--blood));
+  }
+
+  .floor-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 1.2rem;
+    padding: 1rem 0 1rem 0;
+    opacity: 0;
+    transform: translateX(-20px);
+    transition: opacity 0.5s, transform 0.5s;
+  }
+  .floor-item.visible { opacity: 1; transform: none; }
+
+  .floor-number {
+    width: 48px; height: 48px;
+    border-radius: 50%;
+    background: var(--dungeon);
+    border: 2px solid var(--gold);
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Uncial Antiqua', cursive;
+    font-size: 1rem;
+    color: var(--gold-bright);
+    flex-shrink: 0;
+    z-index: 1;
+  }
+
+  .floor-text strong {
+    display: block;
+    font-family: 'IM Fell English', serif;
+    font-size: 1.05rem;
+    color: var(--parchment);
+    margin-bottom: 0.2rem;
+  }
+
+  .floor-text span {
+    font-size: 0.9rem;
+    font-style: italic;
+    color: var(--stone);
+  }
+
+  .floor-xp {
+    margin-left: auto;
+    font-family: 'Source Code Pro', monospace;
+    font-size: 0.8rem;
+    color: var(--gold);
+    white-space: nowrap;
+    padding-top: 0.2rem;
+  }
+
+  /* ── SHOP ── */
+  .shop-section {
+    padding: 5rem 2rem;
+    background: var(--dungeon);
+    text-align: center;
+  }
+
+  .shop-items {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    justify-content: center;
+    max-width: 900px;
+    margin: 2rem auto;
+  }
+
+  .shop-card {
+    background: #16100a;
+    border: 1px solid var(--stone);
+    padding: 1.2rem 1.5rem;
+    min-width: 160px;
+    text-align: left;
+    position: relative;
+    transition: border-color 0.2s, transform 0.2s;
+  }
+  .shop-card:hover {
+    border-color: var(--gold);
+    transform: scale(1.04);
+  }
+
+  .shop-card-icon { font-size: 1.5rem; margin-bottom: 0.4rem; display: block; }
+  .shop-card-name {
+    font-family: 'Uncial Antiqua', cursive;
+    font-size: 0.9rem;
+    color: var(--parchment);
+    margin-bottom: 0.3rem;
+  }
+  .shop-card-desc {
+    font-size: 0.78rem;
+    font-style: italic;
+    color: var(--stone);
+    line-height: 1.4;
+  }
+  .shop-card-price {
+    position: absolute;
+    top: 0.6rem; right: 0.8rem;
+    font-family: 'Source Code Pro', monospace;
+    font-size: 0.75rem;
+    color: var(--gold-bright);
+  }
+
+  /* ── TESTIMONIALS ── */
+  .testimonials {
+    padding: 5rem 2rem;
+    background: #1e1508;
+    text-align: center;
+  }
+
+  .testi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 1.5rem;
+    max-width: 1000px;
+    margin: 2rem auto;
+  }
+
+  .testi-card {
+    background: #16100a;
+    border: 1px solid var(--stone);
+    border-left: 3px solid var(--gold);
+    padding: 1.5rem;
+    text-align: left;
+  }
+
+  .testi-quote {
+    font-style: italic;
+    font-size: 1rem;
+    color: var(--parchment-dark);
+    line-height: 1.6;
+    margin-bottom: 0.8rem;
+  }
+
+  .testi-author {
+    font-family: 'Source Code Pro', monospace;
+    font-size: 0.75rem;
+    color: var(--gold);
+    letter-spacing: 0.1em;
+  }
+
+  .testi-stars {
+    color: var(--gold-bright);
+    font-size: 0.85rem;
+    margin-bottom: 0.5rem;
+  }
+
+  /* ── FINAL CTA ── */
+  .final-cta {
+    padding: 6rem 2rem;
+    background: linear-gradient(180deg, var(--dungeon), #0e0a04);
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .final-cta::before {
+    content: '☠';
+    position: absolute;
+    font-size: 25rem;
+    opacity: 0.03;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+  }
+
+  .final-cta .logo {
+    font-size: clamp(2.5rem, 8vw, 5rem);
+    margin-bottom: 1rem;
+  }
+
+  .final-cta-copy {
+    font-size: clamp(1rem, 2vw, 1.3rem);
+    font-style: italic;
+    color: var(--parchment-dark);
+    max-width: 550px;
+    margin: 0 auto 2.5rem;
+    line-height: 1.7;
+  }
+
+  .warning-text {
+    margin-top: 1.5rem;
+    font-family: 'Source Code Pro', monospace;
+    font-size: 0.7rem;
+    color: var(--stone);
+    letter-spacing: 0.15em;
+    opacity: 0.7;
+  }
+
+  /* ── FOOTER ── */
+  footer {
+    background: #0e0a04;
+    padding: 1.5rem 2rem;
+    text-align: center;
+    border-top: 1px solid var(--stone);
+    font-family: 'Source Code Pro', monospace;
+    font-size: 0.7rem;
+    color: var(--stone);
+    letter-spacing: 0.1em;
+  }
+
+  /* ── SCROLL REVEAL ── */
+  .reveal {
+    opacity: 0;
+    transform: translateY(30px);
+    transition: opacity 0.6s ease, transform 0.6s ease;
+  }
+  .reveal.visible {
+    opacity: 1;
+    transform: none;
+  }
+
+  /* ── PARTICLE LAYER ── */
+  #particles {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    overflow: hidden;
+  }
+
+  .particle {
+    position: absolute;
+    font-size: 1rem;
+    opacity: 0;
+    animation: floatUp linear infinite;
+    pointer-events: none;
+  }
+
+  @keyframes floatUp {
+    0% { transform: translateY(0) rotate(0deg); opacity: 0; }
+    10% { opacity: 0.4; }
+    90% { opacity: 0.15; }
+    100% { transform: translateY(-100vh) rotate(360deg); opacity: 0; }
+  }
+</style>
+</head>
+<body>
+
+<div id="particles"></div>
+
+<!-- ── HERO ── -->
+<section class="hero">
+  <div class="hero-bg"></div>
+  <div class="torches">
+    <span class="torch">🔥</span>
+    <span class="torch">🔥</span>
+    <span class="torch">🔥</span>
+    <span class="torch">🔥</span>
+  </div>
+
+  <div class="logo-wrap">
+    <p class="logo-eyebrow">☠ Descend. Spell. Survive. ☠</p>
+    <h1 class="logo">LexDungeon</h1>
+    <p class="logo-sub">The Scrabble Roguelike</p>
+  </div>
+
+  <p class="tagline">
+    Your vocabulary is your sword.<br>
+    Your rack of tiles is your only hope.<br>
+    <em>The dungeon has never feared a wordsmith before. It will.</em>
+  </p>
+
+  <div class="hero-tiles">
+    <div class="htile">L<span class="tile-val">1</span></div>
+    <div class="htile">E<span class="tile-val">1</span></div>
+    <div class="htile">X<span class="tile-val">8</span></div>
+    <div class="htile" style="background:#2a4a7a; color:#aad4ff; border-color:#3a6ea8;">×2</div>
+    <div class="htile">D<span class="tile-val">2</span></div>
+    <div class="htile" style="background:#1a3a2a; color:#6dbb8a; border-color:#2e7d52;">💰</div>
+    <div class="htile" style="background:#3a1010; color:#e88; border-color:#8b1a1a;">👹</div>
+  </div>
+
+  <div class="cta-wrap">
+    <a href="#" class="btn-primary">⚔ Enter the Dungeon</a>
+    <a href="#how-it-works" class="btn-ghost">How does this work?</a>
+  </div>
+
+  <p class="scroll-hint">▼ &nbsp; scroll to descend &nbsp; ▼</p>
+</section>
+
+<div class="divider">✦ ✦ ✦</div>
+
+<!-- ── PITCH ── -->
+<section class="pitch">
+  <h2 class="pitch-headline reveal">
+    What if Scrabble had consequences?
+  </h2>
+  <p class="pitch-body reveal">
+    You've played word games. Cozy little things. No pressure.
+    Maybe Aunt Linda wins. Maybe you feel a little smug about QUIXOTIC.<br><br>
+    <strong>LexDungeon is different.</strong>
+    Here, a bad word doesn't just cost you points —
+    it leaves you stranded on Floor 7 with Q, V, Z, and a
+    <em>very</em> angry monster square that ate your XP.
+    <br><br>
+    Scrabble descended into a roguelike dungeon and came back changed.
+  </p>
+</section>
+
+<!-- ── FEATURES ── -->
+<section class="features" id="how-it-works">
+  <h2 class="section-title reveal">⚔ What Awaits You Below</h2>
+  <div class="features-grid">
+    <div class="feature-card reveal">
+      <span class="feature-icon">🗺️</span>
+      <h3 class="feature-title">10 Floors of Escalating Despair</h3>
+      <p class="feature-desc">Each floor demands more XP than the last. Floor 1 asks for 15. Floor 10 demands <em>578</em>. You'll either become a lexical deity or run out of vowels. Sometimes both.</p>
+    </div>
+    <div class="feature-card reveal">
+      <span class="feature-icon">💀</span>
+      <h3 class="feature-title">Hidden Squares. Hidden Terror.</h3>
+      <p class="feature-desc">Every floor hides treasure chests, XP multipliers, and <em>monsters</em> — all invisible until your word lands on them. Dropping SPLENDID? Bold. It might also hit a monster and cost you 10 XP. Hubris is punished here.</p>
+    </div>
+    <div class="feature-card reveal">
+      <span class="feature-icon">🏪</span>
+      <h3 class="feature-title">The Shop Between Worlds</h3>
+      <p class="feature-desc">Survive a floor and spend your gold on powers: <em>Rune Sight</em> doubles your next word's XP. <em>Warding Glyph</em> blocks a monster. Or just buy extra tiles and pray for vowels.</p>
+    </div>
+    <div class="feature-card reveal">
+      <span class="feature-icon">⚡</span>
+      <h3 class="feature-title">Bingo or Bust</h3>
+      <p class="feature-desc">Play all 7 tiles in one word and earn a <em>+15 XP Bingo bonus</em> (more with the Bingo Bonus power). Nothing in this dungeon rewards overzealous vocabulary like spelling QUAVERED across a ×3 multiplier.</p>
+    </div>
+    <div class="feature-card reveal">
+      <span class="feature-icon">🧪</span>
+      <h3 class="feature-title">The Transmute Potion</h3>
+      <p class="feature-desc">That red square taunting you from the center column? One Transmute Potion turns it into a treasure chest. You start with one. Use it wisely. Use it <em>immediately</em>. Use it in a panic on Floor 9.</p>
+    </div>
+    <div class="feature-card reveal">
+      <span class="feature-icon">🔤</span>
+      <h3 class="feature-title">Type Like Your Life Depends on It</h3>
+      <p class="feature-desc">Click a tile and type — the cursor auto-advances across the board. It feels surprisingly good. Almost too good. Suspiciously good for a dungeon.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ── BOARD DEMO ── -->
+<section class="board-section">
+  <h2 class="section-title reveal">The Battlefield</h2>
+  <p class="reveal" style="font-style:italic; color:var(--stone); margin-bottom:1rem;">A standard 15×15 Scrabble grid. Nothing standard about what happens on it.</p>
+  <div class="mini-board-wrap reveal">
+    <div class="mini-board" id="board"></div>
+  </div>
+  <p class="board-caption reveal">
+    🟦 ×2/×3 Multiplier &nbsp;|&nbsp; 🟩 Treasure Chest &nbsp;|&nbsp; 🟥 Monster &nbsp;|&nbsp; ? Hidden Square
+  </p>
+</section>
+
+<!-- ── FLOORS ── -->
+<section class="floors-section">
+  <h2 class="section-title reveal">The Descent</h2>
+  <div class="floors-list">
+    <div class="floor-item">
+      <div class="floor-number">1</div>
+      <div class="floor-text">
+        <strong>The Antechamber of Confidence</strong>
+        <span>You feel pretty good. Ten starter tiles, easy target. "I've got this," you say.</span>
+      </div>
+      <div class="floor-xp">15 XP</div>
+    </div>
+    <div class="floor-item">
+      <div class="floor-number">3</div>
+      <div class="floor-text">
+        <strong>The Hall of Second Thoughts</strong>
+        <span>The bag is getting quirky. You drew Q and no U. Interesting.</span>
+      </div>
+      <div class="floor-xp">34 XP</div>
+    </div>
+    <div class="floor-item">
+      <div class="floor-number">5</div>
+      <div class="floor-text">
+        <strong>The Corridor of Increasingly Specific Vocabulary</strong>
+        <span>You've learned that ZOEAE is a valid word. You're not proud of this knowledge.</span>
+      </div>
+      <div class="floor-xp">76 XP</div>
+    </div>
+    <div class="floor-item">
+      <div class="floor-number">7</div>
+      <div class="floor-text">
+        <strong>The Vault of Regret</strong>
+        <span>You skipped the Warding Glyph to save gold. Three monsters just ate your soul.</span>
+      </div>
+      <div class="floor-xp">171 XP</div>
+    </div>
+    <div class="floor-item">
+      <div class="floor-number">10</div>
+      <div class="floor-text">
+        <strong>The Final Lexicon</strong>
+        <span>578 XP. All your tiles are consonants. Your Transmute Potion is gone. This is fine.</span>
+      </div>
+      <div class="floor-xp" style="color:var(--blood-bright)">578 XP</div>
+    </div>
+  </div>
+</section>
+
+<!-- ── SHOP ── -->
+<section class="shop-section">
+  <h2 class="section-title reveal">🪙 The Shop Between Floors</h2>
+  <p class="reveal" style="font-style:italic; color:var(--stone);">Spend your hard-won gold. Choose wisely. Choose desperately. Choose both.</p>
+  <div class="shop-items reveal">
+    <div class="shop-card">
+      <span class="shop-card-price">5 🪙</span>
+      <span class="shop-card-icon">🔮</span>
+      <div class="shop-card-name">Rune Sight</div>
+      <div class="shop-card-desc">Next word earns ×2 XP. 2 charges. For when you REALLY need QUIXOTRY to count.</div>
+    </div>
+    <div class="shop-card">
+      <span class="shop-card-price">4 🪙</span>
+      <span class="shop-card-icon">🛡️</span>
+      <div class="shop-card-name">Warding Glyph</div>
+      <div class="shop-card-desc">Block the next monster. 2 charges. Buy this. We're begging you. Buy this first.</div>
+    </div>
+    <div class="shop-card">
+      <span class="shop-card-price">4 🪙</span>
+      <span class="shop-card-icon">🔄</span>
+      <div class="shop-card-name">Quick Swap</div>
+      <div class="shop-card-desc">Swap 3 tiles without losing your turn. For when your rack is just V, V, V, Z, J, K, Q.</div>
+    </div>
+    <div class="shop-card">
+      <span class="shop-card-price">6 🪙</span>
+      <span class="shop-card-icon">🎯</span>
+      <div class="shop-card-name">Bingo Bonus</div>
+      <div class="shop-card-desc">Bingos give +30 extra XP. Passive. A beautiful fantasy for Floor 8.</div>
+    </div>
+    <div class="shop-card">
+      <span class="shop-card-price">5 🪙</span>
+      <span class="shop-card-icon">👜</span>
+      <div class="shop-card-name">Deep Pockets</div>
+      <div class="shop-card-desc">Chests yield +3 extra gold. Passive. The dungeon's most optimistic purchase.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ── TESTIMONIALS ── -->
+<section class="testimonials">
+  <h2 class="section-title reveal">📜 Testimonials from the Fallen</h2>
+  <div class="testi-grid">
+    <div class="testi-card reveal">
+      <div class="testi-stars">★★★★★</div>
+      <p class="testi-quote">"I finally used the word JEJUNE in a sentence. Then a monster ate 8 XP. Worth it."</p>
+      <div class="testi-author">— GHOST_OF_FLOOR_9</div>
+    </div>
+    <div class="testi-card reveal">
+      <div class="testi-stars">★★★★☆</div>
+      <p class="testi-quote">"Floor 1: casual word game. Floor 7: I am learning what OXAZINE means at 2am."</p>
+      <div class="testi-author">— RELENTLESSLY_LITERATE</div>
+    </div>
+    <div class="testi-card reveal">
+      <div class="testi-stars">★★★★★</div>
+      <p class="testi-quote">"I hit a ×3 multiplier with QUAFF and felt a feeling I have never felt before."</p>
+      <div class="testi-author">— QUAFF_ENJOYER</div>
+    </div>
+    <div class="testi-card reveal">
+      <div class="testi-stars">★★☆☆☆</div>
+      <p class="testi-quote">"Three monsters in a row. All on my best word. The dictionary has abandoned me."</p>
+      <div class="testi-author">— DEFINITELY_FINE</div>
+    </div>
+  </div>
+</section>
+
+<!-- ── FINAL CTA ── -->
+<section class="final-cta">
+  <h2 class="logo reveal">LexDungeon</h2>
+  <p class="final-cta-copy reveal">
+    10 floors. 578 XP to escape the deepest one.
+    Your vocabulary, your wits, and a worrying number of Q tiles
+    stand between you and glory.<br><br>
+    <strong style="color:var(--gold-bright)">The dungeon is waiting.</strong>
+  </p>
+  <div class="reveal">
+    <a href="#" class="btn-primary">⚔ Begin Your Descent</a>
+  </div>
+  <p class="warning-text reveal">⚠ side effects may include: learning too many two-letter words · shouting ZAX at strangers · checking if QUIZZIFY is real (it's not) · one more run at 1am</p>
+</section>
+
+<footer>
+  ⚔ LEXDUNGEON &nbsp;·&nbsp; VANILLAJS · NO DEPENDENCIES · PURE HUBRIS &nbsp;·&nbsp; ☠ WATCH FOR HIDDEN SQUARES ☠
+</footer>
+
+<script>
+  // ── BUILD MINI BOARD ──
+  const board = document.getElementById('board');
+  const PLACED = {
+    // DUNGEON across the center
+    '7-4':'D','7-5':'U','7-6':'N','7-7':'G','7-8':'E','7-9':'O','7-10':'N',
+    // WORD vertically
+    '5-7':'W','6-7':'O','8-7':'R','9-7':'D',
+  };
+  const SPECIALS = {
+    '3-3':'multiplier','3-11':'multiplier',
+    '11-3':'multiplier','11-11':'multiplier',
+    '5-5':'treasure','9-9':'treasure',
+    '6-12':'monster','12-6':'monster',
+    '2-7':'hidden','7-2':'hidden','7-12':'hidden','12-7':'hidden',
+    '4-4':'hidden','10-10':'hidden',
+  };
+
+  for (let r = 0; r < 15; r++) {
+    for (let c = 0; c < 15; c++) {
+      const cell = document.createElement('div');
+      cell.className = 'cell';
+      const key = `${r}-${c}`;
+      if (PLACED[key]) {
+        cell.classList.add('placed');
+        cell.textContent = PLACED[key];
+      } else if (r === 7 && c === 7 && !PLACED[key]) {
+        cell.classList.add('center');
+        cell.textContent = '★';
+      } else if (SPECIALS[key]) {
+        if (SPECIALS[key] === 'multiplier') { cell.classList.add('multiplier'); cell.textContent = '×2'; }
+        else if (SPECIALS[key] === 'treasure') { cell.classList.add('treasure'); cell.textContent = '💰'; }
+        else if (SPECIALS[key] === 'monster') { cell.classList.add('monster'); cell.textContent = '👹'; }
+        else { cell.classList.add('hidden-special'); cell.textContent = '?'; }
+      }
+      board.appendChild(cell);
+    }
+  }
+
+  // ── SCROLL REVEALS ──
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+  }, { threshold: 0.1, rootMargin: '0px 0px -40px 0px' });
+  document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+
+  const floorObs = new IntersectionObserver((entries) => {
+    entries.forEach((e, i) => {
+      if (e.isIntersecting) {
+        setTimeout(() => e.target.classList.add('visible'), i * 120);
+      }
+    });
+  }, { threshold: 0.2 });
+  document.querySelectorAll('.floor-item').forEach(el => floorObs.observe(el));
+
+  // ── FLOATING PARTICLES ──
+  const symbols = ['⚔','☠','🗡','📜','🔤','💀','✦','🏺','⚗'];
+  const container = document.getElementById('particles');
+  for (let i = 0; i < 18; i++) {
+    const p = document.createElement('div');
+    p.className = 'particle';
+    p.textContent = symbols[Math.floor(Math.random() * symbols.length)];
+    p.style.left = Math.random() * 100 + 'vw';
+    p.style.animationDuration = (12 + Math.random() * 20) + 's';
+    p.style.animationDelay = (Math.random() * 20) + 's';
+    p.style.fontSize = (0.7 + Math.random() * 0.8) + 'rem';
+    container.appendChild(p);
+  }
+
+  // ── SMOOTH SCROLL ──
+  document.querySelector('[href="#how-it-works"]').addEventListener('click', e => {
+    e.preventDefault();
+    document.getElementById('how-it-works').scrollIntoView({ behavior: 'smooth' });
+  });
+</script>
+</body>
+</html>
