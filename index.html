@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>LEXDUNGEON</title>
 <link href="https://fonts.googleapis.com/css2?family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<script src="rules.js"></script>
 <style>
 :root {
   --bg: #f0ece4;
@@ -33,8 +34,10 @@
   --sq-chest-b: #3a9a50;
   --sq-monster: #ffd8d8;
   --sq-monster-b: #cc4444;
-  --sq-center: #eeddf8;
-  --sq-center-b: #8844cc;
+  --sq-entry: #d4f5dc;
+  --sq-entry-b: #2a8a40;
+  --sq-exit: #fff3cc;
+  --sq-exit-b: #c09030;
   --revealed: #e8e4d8;
   --revealed2: #c8bca8;
 }
@@ -128,21 +131,26 @@ body { background: var(--bg); color: var(--text); font-family: 'Source Sans 3', 
 /* BOARD */
 .board-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 10px; min-width: 0; }
 .board-frame { border: 2px solid var(--border2); border-radius: 4px; overflow: hidden; background: var(--border2); box-shadow: 0 2px 12px rgba(0,0,0,0.1); }
-.board-grid { display: grid; grid-template-columns: repeat(15, 1fr); gap: 1px; background: var(--border2); padding: 1px; }
+.board-grid { display: grid; gap: 1px; background: var(--border2); padding: 1px; }
 
 /* CELLS */
-.cell { width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; position: relative; border-radius: 2px; transition: background 0.15s; cursor: default; flex-shrink: 0; }
+.cell { width: var(--cell-size, 36px); height: var(--cell-size, 36px); display: flex; align-items: center; justify-content: center; position: relative; border-radius: 2px; transition: background 0.15s; cursor: default; flex-shrink: 0; }
 .cell.empty { background: var(--revealed); border: 1px solid var(--revealed2); }
+.cell.wall  { background: transparent; border: none; pointer-events: none; }
 .cell.special-hidden { background: #e8e4f4; border: 1px solid #9988cc; }
 .cell.sq-multi { background: var(--sq-multi); border: 1px solid var(--sq-multi-b); }
 .cell.sq-chest { background: var(--sq-chest); border: 1px solid var(--sq-chest-b); }
 .cell.sq-monster { background: var(--sq-monster); border: 1px solid var(--sq-monster-b); }
-.cell.sq-center { background: var(--sq-center); border: 2px solid var(--sq-center-b); }
+.cell.sq-entry { background: var(--sq-entry); border: 2px solid var(--sq-entry-b); }
+.cell.sq-exit { background: var(--sq-exit); border: 2px solid var(--sq-exit-b); }
+.cell.sq-exit-reached { background: #ffe080; border: 2px solid var(--sq-exit-b); animation: pulse-exit 1.2s ease-in-out infinite; }
+@keyframes pulse-exit { 0%,100% { box-shadow: 0 0 0 0 rgba(192,144,48,.5); } 50% { box-shadow: 0 0 0 5px rgba(192,144,48,0); } }
 .sq-label { font-size: 0.55rem; font-weight: 700; text-align: center; pointer-events: none; position: absolute; }
 .sq-label.multi { color: var(--accent2); }
 .sq-label.chest { color: var(--green); }
 .sq-label.monster { color: var(--red); }
-.sq-label.center { color: #7722bb; font-size: 1rem; }
+.sq-label.entry { color: #1a6e2e; font-size: 1rem; }
+.sq-label.exit { color: var(--gold3); font-size: 1rem; }
 .cell .tile { width: 31px; height: 31px; background: var(--tile-bg); border: 1.5px solid var(--tile-border); border-radius: 3px; display: flex; flex-direction: column; align-items: center; justify-content: center; position: absolute; box-shadow: 0 1px 3px rgba(0,0,0,0.15), inset 0 1px 0 rgba(255,255,255,0.8); }
 .tile .tl { font-family: 'Libre Baskerville', serif; font-size: 1rem; color: var(--letter); font-weight: 700; line-height: 1; }
 .tile .tp { font-size: 0.42rem; color: var(--pts); position: absolute; bottom: 2px; right: 2px; font-weight: 700; }
@@ -234,18 +242,61 @@ body { background: var(--bg); color: var(--text); font-family: 'Source Sans 3', 
 ::-webkit-scrollbar { width: 5px; }
 ::-webkit-scrollbar-track { background: var(--panel2); }
 ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+
+/* BAG VIEW */
+#screen-bag { min-height: 100vh; justify-content: center; gap: 24px; padding: 40px 20px; background: #f0ece4; }
+.bag-view-header { text-align: center; }
+.bag-view-header h2 { font-family: 'Libre Baskerville', serif; font-size: 2rem; font-weight: 700; color: var(--gold3); letter-spacing: 0.06em; }
+.bag-view-header p { font-size: 0.95rem; color: var(--text2); font-style: italic; margin-top: 6px; }
+.bag-view-body { max-width: 660px; width: 100%; display: flex; flex-direction: column; gap: 18px; }
+.bag-stats-row { display: flex; gap: 28px; justify-content: center; flex-wrap: wrap; }
+.bag-stat { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.bag-stat .bsl { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.08em; color: var(--text2); text-transform: uppercase; }
+.bag-stat .bsv { font-size: 1.5rem; color: var(--accent2); font-weight: 700; line-height: 1.1; }
+.bag-tile-panel { background: var(--panel); border: 1.5px solid var(--border); border-radius: 8px; padding: 20px 18px; }
+.bag-tile-panel h3 { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.1em; color: var(--text2); text-transform: uppercase; border-bottom: 1px solid var(--border); padding-bottom: 6px; margin-bottom: 14px; }
+.bag-tile-display { display: flex; gap: 10px; flex-wrap: wrap; justify-content: flex-start; }
+.bag-letter-group { display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.bag-tile { width: 46px; height: 46px; border: 1.5px solid var(--tile-border); border-radius: 4px; position: relative; perspective: 220px; box-shadow: 0 1px 4px rgba(0,0,0,0.1); cursor: pointer; user-select: none; flex-shrink: 0; }
+.bag-tile.carry { border-color: var(--green); box-shadow: 0 0 7px rgba(26,122,48,0.18); }
+.tile-inner { width: 100%; height: 100%; position: relative; transform-style: preserve-3d; transition: transform 0.22s ease; border-radius: 3px; }
+.bag-tile.flipped .tile-inner { transform: rotateY(180deg); }
+.tile-face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; border-radius: 3px; display: flex; align-items: center; justify-content: center; }
+.tile-front { background: var(--tile-bg); box-shadow: inset 0 1px 0 rgba(255,255,255,0.8); }
+.bag-tile.carry .tile-front { background: #f0faf2; }
+.tile-back { transform: rotateY(180deg); background: var(--accent2); }
+.tile-back .big-pts { font-family: 'Libre Baskerville', serif; font-size: 1.55rem; font-weight: 700; color: #fff; line-height: 1; }
+.bag-tile .tl { font-family: 'Libre Baskerville', serif; font-size: 1.15rem; color: var(--letter); font-weight: 700; line-height: 1; }
+.tp-tally { position: absolute; bottom: 4px; left: 50%; transform: translateX(-50%); color: var(--pts); line-height: 0; }
+.bag-tile-count { font-size: 0.78rem; color: var(--text2); font-weight: 700; line-height: 1; }
+.bag-tile-count.carry { color: var(--green); }
+.bag-legend { font-size: 0.8rem; color: var(--text2); font-style: italic; margin-top: 8px; display: flex; align-items: center; gap: 6px; }
+.bag-legend-swatch { width: 14px; height: 14px; border-radius: 2px; border: 1.5px solid var(--green); background: #f0faf2; flex-shrink: 0; }
+.bag-toolbar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+.bag-toggle-group { display: flex; border: 1.5px solid var(--border2); border-radius: 5px; overflow: hidden; }
+.bag-toggle-btn { font-size: 0.78rem; font-weight: 700; padding: 5px 13px; border: none; border-right: 1.5px solid var(--border2); cursor: pointer; background: var(--panel2); color: var(--text2); transition: all 0.15s; }
+.bag-toggle-btn:last-child { border-right: none; }
+.bag-toggle-btn.active { background: var(--accent2); color: #fff; }
+/* ── Mini bag (game screen) ─────────────────── */
+.mini-bag-panel h3 { font-size: 0.7rem; font-weight: 700; letter-spacing: 0.1em; color: var(--text2); text-transform: uppercase; border-bottom: 1px solid var(--border); padding-bottom: 5px; margin-bottom: 10px; }
+.mini-bag-tiles { display: flex; gap: 5px; flex-wrap: wrap; }
+.mini-bag-tile { width: 28px; height: 28px; border: 1.5px solid var(--tile-border); border-radius: 3px; position: relative; perspective: 140px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); cursor: pointer; user-select: none; flex-shrink: 0; }
+.mini-bag-tile .tile-inner { border-radius: 2px; }
+.mini-bag-tile .tile-front { background: var(--tile-bg); box-shadow: inset 0 1px 0 rgba(255,255,255,0.8); }
+.mini-bag-tile .tl { font-size: 0.72rem; }
+.mini-bag-tile .tile-back .big-pts { font-size: 0.9rem; }
 </style>
 <body>
 
 <!-- TITLE -->
 <div id="screen-title" class="screen active">
   <h1>LEXDUNGEON</h1>
-  <div class="title-sub">A Scrabble Roguelike — Ten Chapters of Fog & Letters</div>
+  <div class="title-sub">A Scrabble Roguelike — From the Entrance to the Throne Room</div>
   <div class="chapter-list" id="title-chapter-list"></div>
   <button class="btn-start" onclick="startRun()">⚔ BEGIN DESCENT</button>
   <div style="font-size:0.78rem;color:var(--text2);max-width:380px;text-align:center;line-height:1.7;font-style:italic;">
-    Explore a fogged board by playing words. Hidden squares hold multipliers, gold, and monsters. 
-    Reach the XP target before your tiles run out to escape each chapter.
+    Explore a dungeon by playing words across a board. Hidden squares hold multipliers, gold, and monsters.
+    Reach the exit square in each room to descend deeper. Your total XP is your final score.
   </div>
 </div>
 
@@ -259,8 +310,8 @@ body { background: var(--bg); color: var(--text); font-family: 'Source Sans 3', 
         <span class="hstat-val" id="h-xp">0</span>
       </div>
       <div class="hstat">
-        <span class="hstat-label">Target</span>
-        <span class="hstat-val" id="h-target">50</span>
+        <span class="hstat-label">Exit</span>
+        <span class="hstat-val" id="h-target">—</span>
       </div>
       <div class="hstat">
         <span class="hstat-label">Gold</span>
@@ -322,6 +373,14 @@ body { background: var(--bg); color: var(--text); font-family: 'Source Sans 3', 
             <div class="leg-sq" style="background:var(--sq-monster);border-color:var(--sq-monster-b);">!</div>
             <span style="color:var(--red);">Monster</span>
           </div>
+          <div class="leg-row">
+            <div class="leg-sq" style="background:var(--sq-entry);border-color:var(--sq-entry-b);font-size:0.7rem;">★</div>
+            <span style="color:#1a6e2e;">Entry</span>
+          </div>
+          <div class="leg-row">
+            <div class="leg-sq" style="background:var(--sq-exit);border-color:var(--sq-exit-b);font-size:0.7rem;">⬆</div>
+            <span style="color:var(--gold3);">Exit</span>
+          </div>
         </div>
       </div>
     </div>
@@ -338,7 +397,7 @@ body { background: var(--bg); color: var(--text); font-family: 'Source Sans 3', 
         <div class="hint" id="hint">Select a tile from your rack, then click a lit cell</div>
 
         <div class="bag-empty-notice" id="bag-notice">
-          <strong>Bag empty.</strong> Keep playing to reach your target,<br>or <strong>Escape</strong> now (unplayed tiles subtract from XP).
+          <strong>Bag empty.</strong> Keep playing or reach the exit and <strong>Escape</strong> (unplayed tiles subtract from XP).
         </div>
 
         <div class="action-row">
@@ -364,6 +423,11 @@ body { background: var(--bg); color: var(--text); font-family: 'Source Sans 3', 
         <h3>Dungeon Log</h3>
         <div class="log-scroll" id="log"></div>
       </div>
+
+      <div class="panel mini-bag-panel">
+        <h3>Bag (<span id="mini-bag-count">0</span>)</h3>
+        <div class="mini-bag-tiles" id="mini-bag-tiles"></div>
+      </div>
     </div>
   </div>
 </div>
@@ -386,7 +450,7 @@ body { background: var(--bg); color: var(--text); font-family: 'Source Sans 3', 
       <div style="font-size:0.72rem;color:var(--text2);font-style:italic;">These tiles go into next chapter's bag.</div>
     </div>
   </div>
-  <button class="btn-continue" onclick="beginNextChapter()">Descend to Chapter <span id="shop-next-ch">II</span> →</button>
+  <button class="btn-continue" onclick="beginNextChapter()">Descend into the <span id="shop-next-ch">Hallway</span> →</button>
 </div>
 
 <!-- END -->
@@ -395,6 +459,36 @@ body { background: var(--bg); color: var(--text); font-family: 'Source Sans 3', 
   <div class="end-msg" id="end-msg"></div>
   <div class="end-stats" id="end-stats"></div>
   <button class="btn-start" onclick="resetGame()">↩ Play Again</button>
+</div>
+
+<!-- BAG VIEW -->
+<div id="screen-bag" class="screen">
+  <div class="bag-view-header">
+    <h2 id="bag-view-title">⚔ Chapter I</h2>
+    <p id="bag-view-sub">Your starting bag for this descent</p>
+  </div>
+  <div class="bag-view-body">
+    <div class="bag-stats-row" id="bag-stats-row"></div>
+    <div class="bag-tile-panel">
+      <h3>Tile Composition</h3>
+      <div class="bag-toolbar">
+        <div class="bag-toggle-group">
+          <button class="bag-toggle-btn"        id="toggle-grouped" onclick="setBagView('grouped')">Grouped</button>
+          <button class="bag-toggle-btn active" id="toggle-all"     onclick="setBagView('all')">All Tiles</button>
+        </div>
+        <div class="bag-toggle-group">
+          <button class="bag-toggle-btn"        id="toggle-freq"  onclick="setBagSort('freq')">Frequency</button>
+          <button class="bag-toggle-btn active" id="toggle-alpha" onclick="setBagSort('alpha')">A–Z</button>
+        </div>
+      </div>
+      <div class="bag-tile-display" id="bag-tile-display"></div>
+      <div class="bag-legend" id="bag-legend" style="display:none;">
+        <div class="bag-legend-swatch"></div>
+        <span>Added at Waystation</span>
+      </div>
+    </div>
+  </div>
+  <button class="btn-start" id="bag-descend-btn" onclick="proceedToChapter()">Descend →</button>
 </div>
 
 <!-- MODAL -->
@@ -408,49 +502,33 @@ body { background: var(--bg); color: var(--text); font-family: 'Source Sans 3', 
 
 <div class="toast" id="toast"></div>
 
-<script>
-// ═══════════════════════════════════════
-// DATA
-// ═══════════════════════════════════════
-
-// Chapter XP targets
-const CHAPTER_TARGETS = [50, 90, 140, 200, 270, 360, 460, 580, 720, 900];
-const CHAPTER_NAMES = ['I','II','III','IV','V','VI','VII','VIII','IX','X'];
-const ROMAN = CHAPTER_NAMES;
-
-// Bag composition per chapter — 20 tiles, common letters weighted
-// Base set: vowels heavy, common consonants, no Q/Z/X/J initially
-function makeBag(extras = []) {
-  const base = [
-    'E','E','E','E','A','A','A','I','I','O','O','U',
-    'T','T','N','N','S','S','R','R','L','D','H','C','M'
-  ];
-  const all = [...base, ...extras];
-  return shuffle(all.map(l => ({ letter: l, pts: TILE_PTS[l] || 1 })));
-}
-
-const TILE_PTS = {
-  A:1,B:3,C:3,D:2,E:1,F:4,G:2,H:4,I:1,J:8,K:5,L:1,M:3,
-  N:1,O:1,P:3,Q:10,R:1,S:1,T:1,U:1,V:4,W:4,X:8,Y:4,Z:10,'?':0
-};
-
-// Special square layout: place ~18 specials on a 15x15 board
-// Using Scrabble-like symmetry. Type assigned randomly each chapter.
-const SPECIAL_POSITIONS = [
-  [0,3],[0,11],[3,0],[3,14],[11,0],[11,14],[14,3],[14,11],  // edges
-  [2,6],[2,8],[6,2],[6,12],[8,2],[8,12],[12,6],[12,8],       // mid-ring
-  [3,3],[3,11],[11,3],[11,11],                                // corners
-  [5,5],[5,9],[9,5],[9,9],                                    // inner
-];
-
-function generateSpecialMap() {
-  // Assign types: 40% multi, 35% chest, 25% monster
+<script src="js/words.js"></script>
+<script src="js/utils.js"></script>
+<script src="js/state.js"></script>
+<script src="js/validate.js"></script>
+<script src="js/render.js"></script>
+<script src="js/actions.js"></script>
+<script src="js/shop.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/flow.js"></script>
+<script src="js/main.js"></script>
+<!-- (game logic moved to js/ modules — see js/ folder) -->
+<script>/*
+  const entryKey = `${entry[0]},${entry[1]}`;
+  const exitKey  = `${exit[0]},${exit[1]}`;
   const map = {};
-  SPECIAL_POSITIONS.forEach(([r,c]) => {
+  specialPositions.forEach(([r,c]) => {
+    const key = `${r},${c}`;
+    if (key === entryKey || key === exitKey) return; // safety guard
+    if (blocked.has(key)) return; // wall
     const roll = Math.random();
-    if (roll < 0.40) map[`${r},${c}`] = { type:'multi', power: Math.random() < 0.4 ? 3 : 2 };
-    else if (roll < 0.75) map[`${r},${c}`] = { type:'chest', gold: Math.floor(Math.random()*4)+2 };
-    else map[`${r},${c}`] = { type:'monster', xpLoss: Math.floor(Math.random()*8)+3 };
+    if (roll < SPECIAL_PROB_MULTI) {
+      map[key] = { type:'multi', power: Math.random() < MULTI_X3_CHANCE ? 3 : 2 };
+    } else if (roll < SPECIAL_PROB_CHEST) {
+      map[key] = { type:'chest', gold: Math.floor(Math.random() * (CHEST_GOLD_MAX - CHEST_GOLD_MIN + 1)) + CHEST_GOLD_MIN };
+    } else {
+      map[key] = { type:'monster', xpLoss: Math.floor(Math.random() * (MONSTER_XP_MAX - MONSTER_XP_MIN + 1)) + MONSTER_XP_MIN };
+    }
   });
   return map;
 }
@@ -478,10 +556,17 @@ let RUN = freshState();
 let C = {};
 
 function freshChapter(ch) {
+  const room = CHAPTER_ROOMS[ch - 1];
   return {
-    board:    Array(15).fill(null).map(() => Array(15).fill(null)),
-    revealed: Array(15).fill(null).map(() => Array(15).fill(false)),
-    specials: generateSpecialMap(),
+    rows:     room.height,
+    cols:     room.width,
+    entry:    room.entry,
+    exit:     room.exit,
+    exitReached: false,
+    blockedCells: new Set((room.blockedCells || []).map(([r,c]) => `${r},${c}`)),
+    board:    Array(room.height).fill(null).map(() => Array(room.width).fill(null)),
+    revealed: Array(room.height).fill(null).map(() => Array(room.width).fill(false)),
+    specials: generateSpecialMap(room.specials, room.entry, room.exit, new Set((room.blockedCells || []).map(([r,c]) => `${r},${c}`))),
     triggeredSpecials: {},
     bag:      makeBag(RUN.carryTiles),
     rack:     [],
@@ -490,7 +575,6 @@ function freshChapter(ch) {
     selTile:  null,
     bagEmpty: false,
     wordsThisChapter: 0,
-    target:   CHAPTER_TARGETS[ch - 1],
   };
 }
 
@@ -501,26 +585,161 @@ function freshChapter(ch) {
 function startRun() {
   RUN = freshState();
   buildTitlePips();
-  startChapter(1);
+  showBagView(1);
 }
 
-function startChapter(ch) {
+function showBagView(ch) {
   RUN.chapter = ch;
   C = freshChapter(ch);
 
-  // Board is fully visible — no fog of war
+  const locale = CHAPTER_NAMES[ch-1];
+  document.getElementById('bag-view-title').textContent = `⚔ The ${locale}`;
+  const carryCount = RUN.carryTiles.length;
+  document.getElementById('bag-view-sub').textContent = carryCount > 0
+    ? `Bag ready — ${carryCount} tile${carryCount !== 1 ? 's' : ''} added at the Waystation`
+    : `Your starting bag for this descent`;
+  document.getElementById('bag-descend-btn').textContent = `Descend into the ${locale} →`;
 
-  // Draw initial rack
-  drawToRack();
+  populateBagView();
+  showScreen('bag');
+}
 
-  showScreen('game');
-  document.getElementById('chapter-badge').textContent = `CHAPTER ${ROMAN[ch-1]}`;
-  document.getElementById('h-target').textContent = C.target;
+let bagViewMode = 'all';    // 'grouped' | 'all'
+let bagViewSort = 'alpha';  // 'freq' | 'alpha'
+
+function setBagView(mode) {
+  bagViewMode = mode;
+  document.getElementById('toggle-grouped').classList.toggle('active', mode === 'grouped');
+  document.getElementById('toggle-all').classList.toggle('active', mode === 'all');
+  populateBagView();
+}
+
+function setBagSort(sort) {
+  bagViewSort = sort;
+  document.getElementById('toggle-freq').classList.toggle('active', sort === 'freq');
+  document.getElementById('toggle-alpha').classList.toggle('active', sort === 'alpha');
+  populateBagView();
+}
+
+// ── Tally marks: render pts as tally strokes (groups of 5: ||||⟋) ──────────
+function tallyMarks(pts) {
+  if (pts === 0) return '';
+  const h = 7, sp = 2.5, gw = 13;
+  const marks = [];
+  let x = 0, rem = pts;
+  while (rem >= 5) {
+    for (let i = 0; i < 4; i++)
+      marks.push(`<line x1="${(x+i*sp).toFixed(1)}" y1="0" x2="${(x+i*sp).toFixed(1)}" y2="${h}"/>`);
+    marks.push(`<line x1="${(x-1).toFixed(1)}" y1="${h}" x2="${(x+3*sp+2).toFixed(1)}" y2="0"/>`);
+    x += gw; rem -= 5;
+  }
+  for (let i = 0; i < rem; i++)
+    marks.push(`<line x1="${(x+i*sp).toFixed(1)}" y1="0" x2="${(x+i*sp).toFixed(1)}" y2="${h}"/>`);
+  const w = x + (rem > 0 ? (rem-1)*sp + 1 : gw - 2);
+  return `<svg width="${Math.ceil(w)}" height="${h}" viewBox="0 0 ${Math.ceil(w)} ${h}" style="display:block;overflow:visible" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" fill="none">${marks.join('')}</svg>`;
+}
+
+function makeBagTileEl(letter, pts, isCarry) {
+  const outer = document.createElement('div');
+  outer.className = 'bag-tile' + (isCarry ? ' carry' : '');
+
+  const inner = document.createElement('div');
+  inner.className = 'tile-inner';
+
+  // Front face: letter + tally marks
+  const front = document.createElement('div');
+  front.className = 'tile-face tile-front';
+  const tally = tallyMarks(pts);
+  front.innerHTML = `<span class="tl">${letter === '?' ? '★' : letter}</span>${tally ? `<div class="tp-tally">${tally}</div>` : ''}`;
+
+  // Back face: large point value
+  const back = document.createElement('div');
+  back.className = 'tile-face tile-back';
+  back.innerHTML = `<span class="big-pts">${pts}</span>`;
+
+  inner.appendChild(front);
+  inner.appendChild(back);
+  outer.appendChild(inner);
+
+  outer.addEventListener('pointerdown', () => outer.classList.add('flipped'));
+  outer.addEventListener('pointerup',   () => outer.classList.remove('flipped'));
+  outer.addEventListener('pointerleave',() => outer.classList.remove('flipped'));
+
+  return outer;
+}
+
+function populateBagView() {
+  // Sync toggle states
+  document.getElementById('toggle-grouped').classList.toggle('active', bagViewMode === 'grouped');
+  document.getElementById('toggle-all').classList.toggle('active', bagViewMode === 'all');
+  document.getElementById('toggle-freq').classList.toggle('active', bagViewSort === 'freq');
+  document.getElementById('toggle-alpha').classList.toggle('active', bagViewSort === 'alpha');
+
+  const counts = {};
+  C.bag.forEach(tile => { counts[tile.letter] = (counts[tile.letter] || 0) + 1; });
+
+  const carryCounts = {};
+  RUN.carryTiles.forEach(l => { carryCounts[l] = (carryCounts[l] || 0) + 1; });
+  const hasCarry = RUN.carryTiles.length > 0;
+
+  const sortFn = bagViewSort === 'alpha'
+    ? (a, b) => a.localeCompare(b)
+    : (a, b) => counts[b] !== counts[a] ? counts[b] - counts[a] : a.localeCompare(b);
+  const letters = Object.keys(counts).sort(sortFn);
+
+  const display = document.getElementById('bag-tile-display');
+  display.innerHTML = '';
+
+  if (bagViewMode === 'grouped') {
+    letters.forEach(letter => {
+      const count = counts[letter];
+      const isCarry = (carryCounts[letter] || 0) > 0;
+      const pts = TILE_PTS[letter] || 0;
+      const group = document.createElement('div');
+      group.className = 'bag-letter-group';
+      group.appendChild(makeBagTileEl(letter, pts, isCarry));
+      const countEl = document.createElement('div');
+      countEl.className = 'bag-tile-count' + (isCarry ? ' carry' : '');
+      countEl.textContent = `×${count}`;
+      group.appendChild(countEl);
+      display.appendChild(group);
+    });
+  } else {
+    letters.forEach(letter => {
+      const count = counts[letter];
+      const isCarry = (carryCounts[letter] || 0) > 0;
+      const pts = TILE_PTS[letter] || 0;
+      for (let i = 0; i < count; i++)
+        display.appendChild(makeBagTileEl(letter, pts, isCarry));
+    });
+  }
+
+  // Stats
+  const total = C.bag.length;
+  const avgPts = total > 0 ? (C.bag.reduce((s, t) => s + t.pts, 0) / total).toFixed(1) : '0';
+  const vowelPct = total > 0 ? Math.round(C.bag.filter(t => 'AEIOU'.includes(t.letter)).length / total * 100) : 0;
+
+  document.getElementById('bag-stats-row').innerHTML = `
+    <div class="bag-stat"><span class="bsl">Tiles in Bag</span><span class="bsv">${total}</span></div>
+    <div class="bag-stat"><span class="bsl">Unique Letters</span><span class="bsv">${letters.length}</span></div>
+    <div class="bag-stat"><span class="bsl">Avg. Points</span><span class="bsv">${avgPts}</span></div>
+    <div class="bag-stat"><span class="bsl">Vowel %</span><span class="bsv">${vowelPct}%</span></div>
+  `;
+
+  document.getElementById('bag-legend').style.display = hasCarry ? 'flex' : 'none';
+}
+
+function proceedToChapter() {
+  document.getElementById('bag-notice').classList.remove('show');
   document.getElementById('escape-btn').style.display = 'none';
 
-  addLog(`Chapter ${ROMAN[ch-1]} begins. Target: ${C.target} XP.`, 'info');
-  addLog(`Bag has ${C.bag.length} tiles. Rack drawn.`, 'info');
+  drawToRack();
+  showScreen('game');
+  const chName = CHAPTER_NAMES[RUN.chapter-1];
+  document.getElementById('chapter-badge').textContent = chName.toUpperCase();
 
+  addLog(`The ${chName} — Find the exit!`, 'info');
+  addLog(`Bag: ${C.bag.length} tiles. Drawing ${RACK_SIZE}.`, 'info');
   renderAll();
 }
 
@@ -536,19 +755,16 @@ function buildTitlePips() {
 }
 
 function tryEscape() {
-  // Subtract rack tile pts from XP
+  if (!C.exitReached) {
+    addLog('You have not reached the exit yet.', 'bad');
+    showToast('Reach the exit square first!');
+    return;
+  }
   const tilesLeft = C.rack.filter(t=>t!==null);
   const penalty = tilesLeft.reduce((s,t) => s + (t ? t.pts : 0), 0);
-  const finalXP = Math.max(0, RUN.xp - penalty);
-
-  if (finalXP >= C.target) {
-    RUN.xp = finalXP;
-    addLog(`Escaped! Penalty: -${penalty} XP. Final: ${finalXP} XP.`, 'good');
-    escapeChapter(true);
-  } else {
-    addLog(`Cannot escape — ${finalXP} XP after penalty (${penalty}), need ${C.target}.`, 'bad');
-    showToast(`Need ${C.target - finalXP} more XP even after penalty!`);
-  }
+  RUN.xp = Math.max(0, RUN.xp - penalty);
+  addLog(`Escaped! Unplayed tile penalty: -${penalty} XP. Score: ${RUN.xp} XP.`, 'good');
+  escapeChapter(true);
 }
 
 function escapeChapter(success) {
@@ -565,14 +781,14 @@ function escapeChapter(success) {
 function showShop() {
   populateShop();
   document.getElementById('shop-subtitle').textContent =
-    `Chapter ${ROMAN[RUN.chapter-1]} complete — ${RUN.xp} XP earned. Spend gold before the next descent.`;
+    `The ${CHAPTER_NAMES[RUN.chapter-1]} cleared — ${RUN.xp} XP earned. Spend gold before the next descent.`;
   document.getElementById('shop-gold').textContent = RUN.gold;
-  document.getElementById('shop-next-ch').textContent = ROMAN[RUN.chapter];
+  document.getElementById('shop-next-ch').textContent = CHAPTER_NAMES[RUN.chapter];
   showScreen('shop');
 }
 
 function beginNextChapter() {
-  startChapter(RUN.chapter + 1);
+  showBagView(RUN.chapter + 1);
 }
 
 function showEndScreen(win) {
@@ -580,7 +796,7 @@ function showEndScreen(win) {
   document.getElementById('end-title').className = win ? 'win' : 'lose';
   document.getElementById('end-msg').textContent = win
     ? `You have mastered all ten chapters of the dungeon. The ancient runes yield their secrets.`
-    : `The dungeon has claimed you. Chapter ${ROMAN[RUN.chapter-1]} stands undefeated.`;
+    : `The dungeon has claimed you. The ${CHAPTER_NAMES[RUN.chapter-1]} stands undefeated.`;
   document.getElementById('end-stats').innerHTML = `
     <div class="end-stat"><span class="esl">Chapters</span><span class="esv">${RUN.chaptersEscaped}/10</span></div>
     <div class="end-stat"><span class="esl">Final XP</span><span class="esv">${RUN.xp}</span></div>
@@ -606,14 +822,13 @@ function showScreen(id) {
 // ═══════════════════════════════════════
 
 function drawToRack() {
-  const need = 7 - C.rack.filter(t=>t!==null).length;
+  const need = RACK_SIZE - C.rack.filter(t=>t!==null).length;
   for (let i = 0; i < need && C.bag.length > 0; i++) {
     const slot = C.rack.indexOf(null);
     if (slot >= 0) C.rack[slot] = C.bag.pop();
     else C.rack.push(C.bag.pop());
   }
-  // Pad to 7 slots
-  while (C.rack.length < 7) C.rack.push(null);
+  while (C.rack.length < RACK_SIZE) C.rack.push(null);
   checkBagEmpty();
 }
 
@@ -655,6 +870,7 @@ function inferDir() {
 
 function placeTile(r, c) {
   if (C.selTile === null) return;
+  if (C.blockedCells.has(`${r},${c}`)) return; // wall
   if (C.board[r][c]) return; // occupied
   const tile = C.rack[C.selTile];
   if (!tile) return;
@@ -691,11 +907,11 @@ function recallAll() {
 }
 
 function exchangeTiles() {
-  if (C.bag.length < 7) { showToast('Bag too small to exchange!'); return; }
+  if (C.bag.length < EXCHANGE_MIN_BAG) { showToast('Bag too small to exchange!'); return; }
   recallAll();
   const held = C.rack.filter(t=>t!==null);
   held.forEach(t => C.bag.unshift(t));
-  C.rack = Array(7).fill(null);
+  C.rack = Array(RACK_SIZE).fill(null);
   shuffle(C.bag);
   drawToRack();
   addLog('Tiles exchanged.', 'info');
@@ -732,8 +948,8 @@ function playWord() {
 
   // Compute base XP
   let baseXP = result.xp;
-  const bingo = C.placed.length === 7;
-  if (bingo) baseXP += 15;
+  const bingo = C.placed.length === BINGO_TILE_COUNT;
+  if (bingo) baseXP += BINGO_BONUS_XP;
 
   // Apply power: double XP
   if (RUN.powers.find(p=>p.id==='double_xp' && p.active)) {
@@ -783,6 +999,13 @@ function playWord() {
 
   C.placed = [];
 
+  // Check if a tile now covers the exit square
+  if (!C.exitReached && C.board[C.exit[0]][C.exit[1]]) {
+    C.exitReached = true;
+    addLog('You found the exit! Escape when ready.', 'special');
+    document.getElementById('escape-btn').style.display = 'inline-block';
+  }
+
   // Show modal for special events
   if (pendingEvents.length > 0) {
     showEventModal(pendingEvents[0], totalXPDelta, goldGained);
@@ -790,15 +1013,9 @@ function playWord() {
 
   drawToRack();
 
-  // Check win condition
-  if (RUN.xp >= C.target && !C.bagEmpty) {
-    // Bag still has tiles — offer to escape or keep going
-    addLog(`Target ${C.target} XP reached! You may escape or keep playing.`, 'good');
+  // Escape button also shown when bag is empty (fallback)
+  if (C.bagEmpty) {
     document.getElementById('escape-btn').style.display = 'inline-block';
-  }
-  if (C.bagEmpty && RUN.xp >= C.target) {
-    // Auto prompt escape
-    addLog(`Target reached with empty bag. Escape when ready!`, 'good');
   }
 
   renderAll();
@@ -841,7 +1058,7 @@ function validateAndScore() {
 
   const hasPerm = C.board.some(row=>row.some(t=>t?.placed==='permanent'));
   if (!hasPerm) {
-    if (!placed.some(p=>p.r===7&&p.c===7)) return { valid:false, error:'First word must pass through the center!' };
+    if (!placed.some(p=>p.r===C.entry[0]&&p.c===C.entry[1])) return { valid:false, error:'First word must pass through the entry square!' };
   } else {
     const touches = placed.some(p => adjacentToPerm(p.r,p.c));
     if (!touches) return { valid:false, error:'Must connect to an existing word!' };
@@ -872,7 +1089,7 @@ function validateAndScore() {
 function adjacentToPerm(r,c) {
   return [[-1,0],[1,0],[0,-1],[0,1]].some(([dr,dc]) => {
     const nr=r+dr,nc=c+dc;
-    return nr>=0&&nr<15&&nc>=0&&nc<15&&C.board[nr][nc]?.placed==='permanent';
+    return nr>=0&&nr<C.rows&&nc>=0&&nc<C.cols&&C.board[nr][nc]?.placed==='permanent';
   });
 }
 
@@ -883,10 +1100,15 @@ function getWord(placed, dir) {
   let end   = isH ? Math.max(...placed.map(p=>p.c)) : Math.max(...placed.map(p=>p.r));
 
   while (start>0) {
+    const wallKey = isH ? `${fixed},${start-1}` : `${start-1},${fixed}`;
+    if (C.blockedCells.has(wallKey)) break;
     const t = isH ? C.board[fixed][start-1] : C.board[start-1][fixed];
     if (t) start--; else break;
   }
-  while (end<14) {
+  const limitW = isH ? C.cols - 1 : C.rows - 1;
+  while (end<limitW) {
+    const wallKey = isH ? `${fixed},${end+1}` : `${end+1},${fixed}`;
+    if (C.blockedCells.has(wallKey)) break;
     const t = isH ? C.board[fixed][end+1] : C.board[end+1][fixed];
     if (t) end++; else break;
   }
@@ -905,8 +1127,9 @@ function getCross(r,c,dir) {
   const isH = dir==='H';
   let start = isH ? c : r;
   let end   = isH ? c : r;
-  while (start>0) { const t=isH?C.board[r][start-1]:C.board[start-1][c]; if(t)start--;else break; }
-  while (end<14)  { const t=isH?C.board[r][end+1]  :C.board[end+1][c];   if(t)end++;  else break; }
+  const limitC = isH ? C.cols - 1 : C.rows - 1;
+  while (start>0)    { const wk=isH?`${r},${start-1}`:`${start-1},${c}`; if(C.blockedCells.has(wk))break; const t=isH?C.board[r][start-1]:C.board[start-1][c]; if(t)start--;else break; }
+  while (end<limitC) { const wk=isH?`${r},${end+1}`:`${end+1},${c}`;   if(C.blockedCells.has(wk))break; const t=isH?C.board[r][end+1]  :C.board[end+1][c];   if(t)end++;  else break; }
   if (start===end) return null;
   let word='',xp=0;
   for (let i=start;i<=end;i++) {
@@ -942,19 +1165,74 @@ function renderAll() {
   renderRack();
   renderStats();
   renderPowers();
+  renderMiniBag();
+}
+
+function renderMiniBag() {
+  const container = document.getElementById('mini-bag-tiles');
+  const countEl   = document.getElementById('mini-bag-count');
+  if (!container || !C) return;
+
+  container.innerHTML = '';
+  countEl.textContent = C.bag.length;
+
+  // Sort A-Z then render one tile per bag entry
+  const sorted = [...C.bag].sort((a, b) => a.letter.localeCompare(b.letter));
+  sorted.forEach(tile => {
+    const letter = tile.letter;
+    const pts    = TILE_PTS[letter] || 0;
+
+    const outer = document.createElement('div');
+    outer.className = 'mini-bag-tile bag-tile';
+
+    const inner = document.createElement('div');
+    inner.className = 'tile-inner';
+
+    const front = document.createElement('div');
+    front.className = 'tile-face tile-front';
+    front.innerHTML = `<span class="tl">${letter === '?' ? '★' : letter}</span>`;
+
+    const back = document.createElement('div');
+    back.className = 'tile-face tile-back';
+    back.innerHTML = `<span class="big-pts">${pts}</span>`;
+
+    inner.appendChild(front);
+    inner.appendChild(back);
+    outer.appendChild(inner);
+
+    outer.addEventListener('pointerdown', () => outer.classList.add('flipped'));
+    outer.addEventListener('pointerup',   () => outer.classList.remove('flipped'));
+    outer.addEventListener('pointerleave',() => outer.classList.remove('flipped'));
+
+    container.appendChild(outer);
+  });
 }
 
 function renderBoard() {
   const grid = document.getElementById('board-grid');
   grid.innerHTML = '';
 
-  for (let r=0;r<15;r++) {
-    for (let c=0;c<15;c++) {
+  // Dynamic layout: set column count and scale cell size to fit
+  grid.style.gridTemplateColumns = `repeat(${C.cols}, 1fr)`;
+  const cellSize = Math.max(28, Math.floor(520 / C.cols));
+  grid.style.setProperty('--cell-size', cellSize + 'px');
+
+  for (let r=0;r<C.rows;r++) {
+    for (let c=0;c<C.cols;c++) {
       const cell = document.createElement('div');
       cell.className = 'cell';
       const key = `${r},${c}`;
+
+      if (C.blockedCells.has(key)) {
+        cell.classList.add('wall');
+        grid.appendChild(cell);
+        continue;
+      }
+
       const boardTile = C.board[r][c];
       const placing = C.placed.find(p=>p.r===r&&p.c===c);
+      const isEntry = r === C.entry[0] && c === C.entry[1];
+      const isExit  = r === C.exit[0]  && c === C.exit[1];
 
       if (boardTile) {
         // Has a tile — show square type if triggered
@@ -966,8 +1244,12 @@ function renderBoard() {
           lbl.className = `sq-label ${sp.type}`;
           lbl.textContent = sp.type==='multi' ? `×${sp.power}` : sp.type==='chest' ? '⬡' : '☠';
           cell.appendChild(lbl);
+        } else if (isExit) {
+          cell.classList.add(C.exitReached ? 'sq-exit-reached' : 'sq-exit');
+        } else if (isEntry) {
+          cell.classList.add('sq-entry');
         } else {
-          cell.classList.add(key==='7,7' ? 'sq-center' : 'empty');
+          cell.classList.add('empty');
         }
 
         if (placing) cell.classList.add('placing');
@@ -984,10 +1266,16 @@ function renderBoard() {
         const sp = C.specials[key];
         const triggered = C.triggeredSpecials[key];
 
-        if (key === '7,7') {
-          cell.classList.add('sq-center');
+        if (isExit) {
+          cell.classList.add(C.exitReached ? 'sq-exit-reached' : 'sq-exit');
           const lbl = document.createElement('div');
-          lbl.className = 'sq-label center';
+          lbl.className = 'sq-label exit';
+          lbl.textContent = '⬆';
+          cell.appendChild(lbl);
+        } else if (isEntry) {
+          cell.classList.add('sq-entry');
+          const lbl = document.createElement('div');
+          lbl.className = 'sq-label entry';
           lbl.textContent = '★';
           cell.appendChild(lbl);
         } else if (sp && !triggered) {
@@ -1027,15 +1315,15 @@ function renderRack() {
 }
 
 function renderStats() {
-  const xp = RUN.xp, tgt = C.target;
-  const pct = Math.min(100, Math.round(xp/tgt*100));
+  const xp = RUN.xp;
   document.getElementById('xp-cur').textContent = xp + ' XP';
-  document.getElementById('xp-tgt').textContent = '/ ' + tgt;
+  document.getElementById('xp-tgt').textContent = C.exitReached ? '✓ Exit reached' : '— Find the exit';
   const bar = document.getElementById('xp-bar');
-  bar.style.width = pct + '%';
-  bar.className = 'xp-bar-fill' + (xp >= tgt ? ' over' : '');
+  bar.style.width = C.exitReached ? '100%' : '0%';
+  bar.className = 'xp-bar-fill' + (C.exitReached ? ' over' : '');
 
   document.getElementById('h-xp').textContent = xp;
+  document.getElementById('h-target').textContent = C.exitReached ? '✓' : '—';
   document.getElementById('h-gold').textContent = RUN.gold;
   document.getElementById('h-bag').textContent = C.bag.length;
   document.getElementById('s-bag').textContent = C.bag.length;
@@ -1064,13 +1352,7 @@ function renderPowers() {
 // POWERS
 // ═══════════════════════════════════════
 
-const POWER_DEFS = [
-  { id:'double_xp',   name:'Rune Sight',    desc:'Next word grants ×2 XP.',         cost:5,  charges:2, passive:false },
-  { id:'safe_word',   name:'Warding Glyph', desc:'Next monster deals 0 XP damage.',  cost:4,  charges:2, passive:false },
-  { id:'quick_swap',  name:'Quick Swap',    desc:'Swap 3 tiles without losing turn.',cost:4,  charges:2, passive:false },
-  { id:'bingo_bonus', name:'Bingo Bonus',   desc:'Bingos grant +30 extra XP.',       cost:6,  charges:0, passive:true  },
-  { id:'chest_boost', name:'Deep Pockets',  desc:'Chests yield +3 extra gold.',      cost:5,  charges:0, passive:true  },
-];
+// POWER_DEFS defined in rules.js
 
 function activatePower(id) {
   const pw = RUN.powers.find(p=>p.id===id);
@@ -1105,22 +1387,14 @@ function activatePower(id) {
 // SHOP
 // ═══════════════════════════════════════
 
-const SHOP_TILES = [
-  { letter:'S', cost:3 }, { letter:'E', cost:2 }, { letter:'A', cost:2 },
-  { letter:'R', cost:2 }, { letter:'T', cost:2 }, { letter:'I', cost:2 },
-  { letter:'N', cost:2 }, { letter:'L', cost:2 }, { letter:'H', cost:3 },
-  { letter:'C', cost:3 }, { letter:'M', cost:3 }, { letter:'P', cost:3 },
-  { letter:'B', cost:4 }, { letter:'F', cost:4 }, { letter:'G', cost:3 },
-  { letter:'W', cost:4 }, { letter:'Y', cost:4 }, { letter:'K', cost:5 },
-  { letter:'V', cost:5 }, { letter:'?', cost:6 },
-];
+// SHOP_TILES defined in rules.js
 
 function populateShop() {
   // Powers — pick 3 random not already owned
   const shopPowersEl = document.getElementById('shop-powers');
   shopPowersEl.innerHTML = '';
   const available = POWER_DEFS.filter(p => !RUN.powers.find(r=>r.id===p.id));
-  const offered = shuffle([...available]).slice(0,3);
+  const offered = shuffle([...available]).slice(0, SHOP_POWERS_OFFERED);
   if (!offered.length) {
     shopPowersEl.innerHTML = '<div style="font-size:0.78rem;color:var(--text2);font-style:italic;">All powers acquired.</div>';
   }
@@ -1136,7 +1410,7 @@ function populateShop() {
   // Tiles
   const shopTilesEl = document.getElementById('shop-tiles');
   shopTilesEl.innerHTML = '';
-  const offeredTiles = shuffle([...SHOP_TILES]).slice(0, 12);
+  const offeredTiles = shuffle([...SHOP_TILES]).slice(0, SHOP_TILES_OFFERED);
   offeredTiles.forEach(st => {
     const cantAfford = RUN.gold < st.cost;
     const el = document.createElement('div');
@@ -1201,7 +1475,7 @@ function showToast(msg) {
 function spawnPop(r, c, text) {
   const grid = document.getElementById('board-grid');
   const cells = grid.querySelectorAll('.cell');
-  const cell = cells[r*15+c];
+  const cell = cells[r * C.cols + c];
   if (!cell) return;
   const rect = cell.getBoundingClientRect();
   const pop = document.createElement('div');
@@ -1289,6 +1563,7 @@ YELLOW`.split(/\s+/).filter(Boolean));
 
 // init
 buildTitlePips();
+*/
 </script>
 </body>
 </html>

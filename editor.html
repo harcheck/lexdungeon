@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LexDungeon Editor</title>
+<script src="rules.js"></script>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: #1a1a2e; color: #e0ddd8; font-family: 'Segoe UI', system-ui, sans-serif; font-size: 14px; min-height: 100vh; }
+
+/* Layout */
+.app { display: flex; flex-direction: column; min-height: 100vh; }
+.topbar { background: #0f0f1a; border-bottom: 2px solid #3a3a5c; padding: 12px 20px; display: flex; align-items: center; justify-content: space-between; }
+.topbar h1 { font-size: 1.1rem; font-weight: 700; color: #c8a840; letter-spacing: 0.15em; }
+.topbar-right { display: flex; gap: 10px; align-items: center; }
+.save-status { font-size: 0.8rem; color: #888; font-style: italic; }
+.save-status.saved { color: #4a9a60; }
+.save-status.unsaved { color: #c87830; }
+
+.panels { display: flex; gap: 0; flex: 1; }
+
+/* Sidebar tabs */
+.sidebar { width: 160px; background: #141426; border-right: 2px solid #3a3a5c; flex-shrink: 0; }
+.tab-btn { width: 100%; padding: 14px 16px; text-align: left; background: none; border: none; border-bottom: 1px solid #2a2a44; color: #aaa; cursor: pointer; font-size: 0.88rem; font-weight: 600; letter-spacing: 0.05em; transition: all 0.15s; }
+.tab-btn:hover { background: #1e1e38; color: #ddd; }
+.tab-btn.active { background: #1e1e38; color: #c8a840; border-left: 3px solid #c8a840; }
+
+/* Main content */
+.content { flex: 1; padding: 24px; overflow-y: auto; }
+.panel { display: none; }
+.panel.active { display: block; }
+
+/* Section headers */
+h2 { font-size: 1rem; font-weight: 700; color: #c8a840; letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 18px; padding-bottom: 8px; border-bottom: 1px solid #3a3a5c; }
+h3 { font-size: 0.85rem; font-weight: 700; color: #9090c0; text-transform: uppercase; letter-spacing: 0.08em; margin: 20px 0 10px; }
+
+/* Bag editor */
+.bag-grid { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+.bag-letter-control { display: flex; flex-direction: column; align-items: center; gap: 4px; background: #1e1e38; border: 1.5px solid #3a3a5c; border-radius: 6px; padding: 8px 6px; min-width: 52px; }
+.bag-letter { font-size: 1.3rem; font-weight: 700; color: #e8dfc0; font-family: Georgia, serif; line-height: 1; }
+.bag-pts { font-size: 0.65rem; color: #8a7840; font-weight: 700; }
+.bag-count-row { display: flex; align-items: center; gap: 4px; }
+.count-btn { width: 20px; height: 20px; border-radius: 3px; border: 1px solid #5a5a7c; background: #2a2a44; color: #ccc; cursor: pointer; font-size: 0.9rem; font-weight: 700; display: flex; align-items: center; justify-content: center; transition: all 0.1s; line-height: 1; }
+.count-btn:hover { background: #3a3a60; color: #fff; }
+.count-val { font-size: 1rem; font-weight: 700; color: #c8d0e8; min-width: 20px; text-align: center; }
+
+.bag-summary { background: #1e1e38; border: 1px solid #3a3a5c; border-radius: 6px; padding: 12px 16px; margin-bottom: 20px; display: flex; gap: 28px; flex-wrap: wrap; }
+.bag-stat { display: flex; flex-direction: column; gap: 2px; }
+.bag-stat .label { font-size: 0.72rem; color: #8888aa; text-transform: uppercase; letter-spacing: 0.06em; }
+.bag-stat .val { font-size: 1.3rem; font-weight: 700; color: #c8d0e8; line-height: 1.1; }
+
+/* Shop tiles */
+.shop-table { width: 100%; border-collapse: collapse; margin-bottom: 16px; }
+.shop-table th { text-align: left; padding: 8px 10px; font-size: 0.75rem; color: #9090c0; text-transform: uppercase; letter-spacing: 0.06em; border-bottom: 1px solid #3a3a5c; }
+.shop-table td { padding: 6px 10px; border-bottom: 1px solid #2a2a44; vertical-align: middle; }
+.shop-table tr:hover td { background: #1e1e38; }
+.cost-input { width: 54px; background: #2a2a44; border: 1px solid #4a4a6c; border-radius: 3px; color: #e0ddd8; padding: 4px 8px; font-size: 0.9rem; text-align: center; }
+.cost-input:focus { outline: none; border-color: #c8a840; }
+.del-btn { background: none; border: 1px solid #6a3a3a; color: #cc6666; border-radius: 3px; padding: 3px 8px; cursor: pointer; font-size: 0.8rem; transition: all 0.15s; }
+.del-btn:hover { background: #6a3a3a; color: #fff; }
+.letter-badge { display: inline-block; width: 28px; height: 28px; background: #2a2434; border: 1.5px solid #6a5a30; border-radius: 3px; font-family: Georgia, serif; font-size: 1rem; font-weight: 700; color: #e8dfc0; text-align: center; line-height: 26px; }
+
+.add-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.add-row select, .add-row input { background: #2a2a44; border: 1px solid #4a4a6c; border-radius: 4px; color: #e0ddd8; padding: 6px 10px; font-size: 0.9rem; }
+.add-row select:focus, .add-row input:focus { outline: none; border-color: #c8a840; }
+
+/* Chapter sequencer */
+.chapter-list { display: flex; flex-direction: column; gap: 8px; }
+.chapter-row { display: flex; align-items: center; gap: 10px; background: #1e1e38; border: 1.5px solid #3a3a5c; border-radius: 6px; padding: 10px 14px; transition: border-color 0.15s; }
+.chapter-row:hover { border-color: #5a5a8c; }
+.ch-num { font-size: 0.75rem; font-weight: 700; color: #6060a0; min-width: 24px; }
+.ch-name-input { flex: 1; background: #2a2a44; border: 1px solid #4a4a6c; border-radius: 4px; color: #e8dfc0; padding: 6px 10px; font-size: 0.92rem; font-family: Georgia, serif; }
+.ch-name-input:focus { outline: none; border-color: #c8a840; }
+.ch-dims { font-size: 0.78rem; color: #6060a0; min-width: 80px; text-align: right; }
+.ch-arrows { display: flex; flex-direction: column; gap: 2px; }
+.arrow-btn { background: #2a2a44; border: 1px solid #4a4a6c; border-radius: 3px; color: #aaa; cursor: pointer; padding: 2px 7px; font-size: 0.85rem; line-height: 1.3; transition: all 0.1s; }
+.arrow-btn:hover:not(:disabled) { background: #3a3a60; color: #fff; }
+.arrow-btn:disabled { opacity: 0.3; cursor: default; }
+.ch-del { background: none; border: 1px solid #6a3a3a; color: #cc6666; border-radius: 3px; padding: 4px 9px; cursor: pointer; font-size: 0.82rem; transition: all 0.15s; }
+.ch-del:hover:not(:disabled) { background: #6a3a3a; color: #fff; }
+.ch-del:disabled { opacity: 0.3; cursor: default; }
+.ch-blocked-badge { font-size: 0.7rem; color: #7070b0; background: #1a1a2e; border: 1px solid #3a3a5c; border-radius: 3px; padding: 2px 6px; }
+
+.add-chapter-btn { margin-top: 10px; background: #1e2e1e; border: 1.5px dashed #3a6a3a; color: #6aaa6a; border-radius: 6px; padding: 10px; cursor: pointer; font-size: 0.88rem; font-weight: 700; width: 100%; text-align: center; transition: all 0.15s; letter-spacing: 0.05em; }
+.add-chapter-btn:hover { background: #243024; border-color: #4a8a4a; }
+
+/* Buttons */
+.btn { padding: 8px 18px; border-radius: 5px; border: none; cursor: pointer; font-size: 0.88rem; font-weight: 700; transition: all 0.15s; }
+.btn-primary { background: #c8a840; color: #1a1408; }
+.btn-primary:hover { background: #d8b850; }
+.btn-secondary { background: #2a2a44; border: 1px solid #4a4a6c; color: #c8c8e8; }
+.btn-secondary:hover { background: #3a3a60; }
+.btn-add { background: #1e2e1e; border: 1px solid #3a6a3a; color: #6aaa6a; }
+.btn-add:hover { background: #243024; }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="topbar">
+    <h1>⚒ LEXDUNGEON EDITOR</h1>
+    <div class="topbar-right">
+      <span class="save-status" id="save-status">No changes</span>
+      <button class="btn btn-secondary" onclick="openGame()">▶ Open Game</button>
+      <button class="btn btn-primary" id="save-btn" onclick="saveToFile()" title="Select your rules.js file to overwrite it with your changes">💾 Overwrite rules.js</button>
+    </div>
+  </div>
+
+  <div class="panels">
+    <div class="sidebar">
+      <button class="tab-btn active" onclick="switchTab('bag')">🎒 Bag</button>
+      <button class="tab-btn" onclick="switchTab('shop')">🏪 Shop Tiles</button>
+      <button class="tab-btn" onclick="switchTab('chapters')">📜 Chapters</button>
+    </div>
+
+    <div class="content">
+
+      <!-- BAG PANEL -->
+      <div class="panel active" id="panel-bag">
+        <h2>Starting Bag Composition</h2>
+        <div class="bag-summary" id="bag-summary"></div>
+        <div class="bag-grid" id="bag-grid"></div>
+      </div>
+
+      <!-- SHOP TILES PANEL -->
+      <div class="panel" id="panel-shop">
+        <h2>Shop Tile Pool</h2>
+        <p style="color:#888;font-size:0.85rem;margin-bottom:16px;font-style:italic;">Each chapter's shop draws 12 random tiles from this pool. Edit costs or add/remove tiles.</p>
+        <table class="shop-table">
+          <thead>
+            <tr><th>Letter</th><th>Scrabble pts</th><th>Shop cost</th><th></th></tr>
+          </thead>
+          <tbody id="shop-table-body"></tbody>
+        </table>
+        <div class="add-row" style="margin-top:8px;">
+          <select id="new-tile-letter">
+            <option value="">— letter —</option>
+          </select>
+          <input type="number" id="new-tile-cost" min="1" max="20" value="3" style="width:70px;" placeholder="cost">
+          <button class="btn btn-add" onclick="addShopTile()">+ Add Tile</button>
+        </div>
+      </div>
+
+      <!-- CHAPTERS PANEL -->
+      <div class="panel" id="panel-chapters">
+        <h2>Chapter Sequencer</h2>
+        <p style="color:#888;font-size:0.85rem;margin-bottom:16px;font-style:italic;">Reorder chapters, edit names, or add/remove floors. Room geometry is edited in rules.js directly.</p>
+        <div class="chapter-list" id="chapter-list"></div>
+        <button class="add-chapter-btn" onclick="addChapter()">+ Add Chapter (duplicates last)</button>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script>
+// ── Working state (mutated by editor, serialized on save) ──────────────────
+
+let bagCounts = {};       // letter → count
+let shopTiles = [];       // [{letter, cost}]
+let chapterNames = [];    // string[]
+let chapterRooms = [];    // room objects (from CHAPTER_ROOMS)
+let fileHandle = null;    // File System Access API handle
+let dirty = false;
+
+// ── Init ──────────────────────────────────────────────────────────────────
+
+function init() {
+  // Load from globals (rules.js already loaded via <script src>)
+  bagCounts = {};
+  BASE_BAG_LETTERS.forEach(l => { bagCounts[l] = (bagCounts[l] || 0) + 1; });
+
+  shopTiles = SHOP_TILES.map(t => ({ ...t }));
+  chapterNames = [...CHAPTER_NAMES];
+  chapterRooms = CHAPTER_ROOMS.map(r => ({ ...r }));
+
+  renderBag();
+  renderShop();
+  renderChapters();
+}
+
+// ── Tab switching ─────────────────────────────────────────────────────────
+
+function switchTab(id) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  event.currentTarget.classList.add('active');
+  document.getElementById('panel-' + id).classList.add('active');
+}
+
+// ── Bag panel ─────────────────────────────────────────────────────────────
+
+const ALL_LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ?'.split('');
+
+function renderBag() {
+  const grid = document.getElementById('bag-grid');
+  grid.innerHTML = '';
+
+  ALL_LETTERS.forEach(l => {
+    const count = bagCounts[l] || 0;
+    const pts = TILE_PTS[l] || 0;
+
+    const ctrl = document.createElement('div');
+    ctrl.className = 'bag-letter-control';
+    ctrl.innerHTML = `
+      <div class="bag-letter">${l === '?' ? '★' : l}</div>
+      <div class="bag-pts">${pts}pt</div>
+      <div class="bag-count-row">
+        <button class="count-btn" onclick="changeBag('${l}',-1)">−</button>
+        <div class="count-val" id="bag-count-${l}">${count}</div>
+        <button class="count-btn" onclick="changeBag('${l}',1)">+</button>
+      </div>`;
+    grid.appendChild(ctrl);
+  });
+
+  updateBagSummary();
+}
+
+function changeBag(letter, delta) {
+  bagCounts[letter] = Math.max(0, (bagCounts[letter] || 0) + delta);
+  document.getElementById('bag-count-' + letter).textContent = bagCounts[letter];
+  updateBagSummary();
+  markDirty();
+}
+
+function updateBagSummary() {
+  const total = Object.values(bagCounts).reduce((s,n) => s+n, 0);
+  const unique = Object.entries(bagCounts).filter(([,n]) => n > 0).length;
+  const vowelCount = 'AEIOU'.split('').reduce((s,l) => s + (bagCounts[l]||0), 0);
+  const vowelPct = total > 0 ? Math.round(vowelCount / total * 100) : 0;
+
+  document.getElementById('bag-summary').innerHTML = `
+    <div class="bag-stat"><span class="label">Total Tiles</span><span class="val">${total}</span></div>
+    <div class="bag-stat"><span class="label">Unique Letters</span><span class="val">${unique}</span></div>
+    <div class="bag-stat"><span class="label">Vowel %</span><span class="val">${vowelPct}%</span></div>`;
+}
+
+// ── Shop tiles panel ──────────────────────────────────────────────────────
+
+function renderShop() {
+  const tbody = document.getElementById('shop-table-body');
+  tbody.innerHTML = '';
+
+  shopTiles.forEach((st, i) => {
+    const pts = TILE_PTS[st.letter] || 0;
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td><span class="letter-badge">${st.letter === '?' ? '★' : st.letter}</span></td>
+      <td style="color:#6a6a9a;">${pts}</td>
+      <td><input class="cost-input" type="number" min="1" max="20" value="${st.cost}"
+          oninput="updateShopCost(${i}, this.value)"></td>
+      <td><button class="del-btn" onclick="removeShopTile(${i})">✕ Remove</button></td>`;
+    tbody.appendChild(tr);
+  });
+
+  // Populate letter select (all letters not already in pool, plus any)
+  const sel = document.getElementById('new-tile-letter');
+  const existing = new Set(shopTiles.map(t => t.letter));
+  sel.innerHTML = '<option value="">— letter —</option>';
+  ALL_LETTERS.forEach(l => {
+    const opt = document.createElement('option');
+    opt.value = l;
+    opt.textContent = (l === '?' ? '★ Blank' : l) + (existing.has(l) ? ' (already in pool)' : '');
+    sel.appendChild(opt);
+  });
+}
+
+function updateShopCost(i, val) {
+  shopTiles[i].cost = Math.max(1, parseInt(val) || 1);
+  markDirty();
+}
+
+function removeShopTile(i) {
+  shopTiles.splice(i, 1);
+  renderShop();
+  markDirty();
+}
+
+function addShopTile() {
+  const letter = document.getElementById('new-tile-letter').value;
+  const cost = parseInt(document.getElementById('new-tile-cost').value) || 3;
+  if (!letter) return;
+  shopTiles.push({ letter, cost });
+  renderShop();
+  markDirty();
+}
+
+// ── Chapter sequencer ─────────────────────────────────────────────────────
+
+function renderChapters() {
+  const list = document.getElementById('chapter-list');
+  list.innerHTML = '';
+
+  chapterNames.forEach((name, i) => {
+    const room = chapterRooms[i];
+    const blockedCount = room.blockedCells ? room.blockedCells.length : 0;
+    const row = document.createElement('div');
+    row.className = 'chapter-row';
+    row.innerHTML = `
+      <div class="ch-num">${i + 1}</div>
+      <input class="ch-name-input" value="${escapeHtml(name)}"
+          oninput="updateChapterName(${i}, this.value)" placeholder="Chapter name">
+      <div class="ch-dims">${room.width}×${room.height}</div>
+      ${blockedCount > 0 ? `<div class="ch-blocked-badge">${blockedCount} walls</div>` : ''}
+      <div class="ch-arrows">
+        <button class="arrow-btn" onclick="moveChapter(${i},-1)" ${i===0?'disabled':''}>▲</button>
+        <button class="arrow-btn" onclick="moveChapter(${i},1)" ${i===chapterNames.length-1?'disabled':''}>▼</button>
+      </div>
+      <button class="ch-del" onclick="deleteChapter(${i})" ${chapterNames.length<=1?'disabled':''}>✕</button>`;
+    list.appendChild(row);
+  });
+}
+
+function updateChapterName(i, val) {
+  chapterNames[i] = val;
+  markDirty();
+}
+
+function moveChapter(i, dir) {
+  const j = i + dir;
+  if (j < 0 || j >= chapterNames.length) return;
+  [chapterNames[i], chapterNames[j]] = [chapterNames[j], chapterNames[i]];
+  [chapterRooms[i], chapterRooms[j]] = [chapterRooms[j], chapterRooms[i]];
+  renderChapters();
+  markDirty();
+}
+
+function deleteChapter(i) {
+  if (chapterNames.length <= 1) return;
+  if (!confirm(`Delete chapter ${i+1} "${chapterNames[i]}"?`)) return;
+  chapterNames.splice(i, 1);
+  chapterRooms.splice(i, 1);
+  renderChapters();
+  markDirty();
+}
+
+function addChapter() {
+  const last = chapterRooms[chapterRooms.length - 1];
+  chapterNames.push(`Chapter ${chapterNames.length + 1}`);
+  chapterRooms.push({ ...last, blockedCells: last.blockedCells ? [...last.blockedCells] : undefined });
+  renderChapters();
+  markDirty();
+}
+
+function escapeHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+// ── Dirty tracking ────────────────────────────────────────────────────────
+
+function markDirty() {
+  dirty = true;
+  const el = document.getElementById('save-status');
+  el.textContent = 'Unsaved changes';
+  el.className = 'save-status unsaved';
+}
+
+function markSaved() {
+  dirty = false;
+  const el = document.getElementById('save-status');
+  el.textContent = 'Saved ✓';
+  el.className = 'save-status saved';
+}
+
+// ── Code generation ───────────────────────────────────────────────────────
+
+function generateRulesJs() {
+  // Build BASE_BAG_LETTERS array from bagCounts
+  const bagLetters = [];
+  Object.entries(bagCounts).sort(([a],[b])=>a.localeCompare(b)).forEach(([l,n]) => {
+    for (let i = 0; i < n; i++) bagLetters.push(`'${l}'`);
+  });
+
+  // Build SHOP_TILES array
+  const shopLines = shopTiles.map(t => `  { letter:'${t.letter}', cost:${t.cost} }`).join(', ');
+
+  // Build CHAPTER_NAMES array
+  const namesLines = chapterNames.map(n => `  '${n.replace(/'/g, "\\'")}'`).join(',\n');
+
+  // Build CHAPTER_ROOMS array
+  const roomLines = chapterRooms.map((room, i) => {
+    const name = chapterNames[i] || `Chapter ${i+1}`;
+    const dims = `width: ${room.width}, height: ${room.height}`;
+    const entry = `entry: [${room.entry[0]}, ${room.entry[1]}]`;
+    const exit  = `exit:  [${room.exit[0]}, ${room.exit[1]}]`;
+
+    let blocked = '';
+    if (room.blockedCells && room.blockedCells.length > 0) {
+      // Group into rows of 4 for readability
+      const rows = [];
+      for (let i = 0; i < room.blockedCells.length; i += 4) {
+        rows.push('      ' + room.blockedCells.slice(i, i+4).map(([r,c])=>`[${r},${c}]`).join(','));
+      }
+      blocked = `\n    blockedCells: [\n${rows.join(',\n')},\n    ],`;
+    }
+
+    const specials = room.specials.map(([r,c])=>`[${r},${c}]`).join(',');
+
+    return `  // ${i+1} — ${name}: ${room.width}×${room.height}
+  {
+    ${dims},
+    ${entry},
+    ${exit},${blocked}
+    specials: [
+      ${specials},
+    ],
+  }`;
+  }).join(',\n');
+
+  return `// ═══════════════════════════════════════
+// LEXDUNGEON — Game Rules & Parameters
+// ═══════════════════════════════════════
+
+// ── Rack / Bag ─────────────────────────
+const RACK_SIZE = ${RACK_SIZE};
+const EXCHANGE_MIN_BAG = ${EXCHANGE_MIN_BAG};
+
+// ── Scoring ────────────────────────────
+const BINGO_TILE_COUNT = ${BINGO_TILE_COUNT};
+const BINGO_BONUS_XP   = ${BINGO_BONUS_XP};
+
+// ── Locale names for each floor (displayed in UI) ──
+const CHAPTER_NAMES = [
+${namesLines},
+];
+
+// Short Roman numerals — used only for the small chapter-pip indicators
+const ROMAN = ['I','II','III','IV','V','VI','VII','VIII','IX','X'];
+
+// ── Room definitions ────────────────────
+const CHAPTER_ROOMS = [
+${roomLines},
+];
+
+// ── Tile point values ───────────────────
+const TILE_PTS = {
+  A:1, B:3, C:3, D:2, E:1, F:4, G:2, H:4, I:1, J:8, K:5, L:1, M:3,
+  N:1, O:1, P:3, Q:10, R:1, S:1, T:1, U:1, V:4, W:4, X:8, Y:4, Z:10, '?':0
+};
+
+// ── Base bag composition ─────────────────
+const BASE_BAG_LETTERS = [
+  ${bagLetters.join(',')}
+];
+
+// ── Special square probabilities ─────────
+const SPECIAL_PROB_MULTI = ${SPECIAL_PROB_MULTI};
+const SPECIAL_PROB_CHEST = ${SPECIAL_PROB_CHEST};
+const MULTI_X3_CHANCE = ${MULTI_X3_CHANCE};
+const CHEST_GOLD_MIN = ${CHEST_GOLD_MIN};
+const CHEST_GOLD_MAX = ${CHEST_GOLD_MAX};
+const MONSTER_XP_MIN = ${MONSTER_XP_MIN};
+const MONSTER_XP_MAX = ${MONSTER_XP_MAX};
+
+// ── Powers ──────────────────────────────
+const POWER_DEFS = [
+  { id:'double_xp',   name:'Rune Sight',    desc:'Next word grants ×2 XP.',          cost:5, charges:2, passive:false },
+  { id:'safe_word',   name:'Warding Glyph', desc:'Next monster deals 0 XP damage.',   cost:4, charges:2, passive:false },
+  { id:'quick_swap',  name:'Quick Swap',    desc:'Swap 3 tiles without losing turn.',  cost:4, charges:2, passive:false },
+  { id:'bingo_bonus', name:'Bingo Bonus',   desc:'Bingos grant +30 extra XP.',         cost:6, charges:0, passive:true  },
+  { id:'chest_boost', name:'Deep Pockets',  desc:'Chests yield +3 extra gold.',        cost:5, charges:0, passive:true  },
+];
+
+// ── Shop ────────────────────────────────
+const SHOP_POWERS_OFFERED = ${SHOP_POWERS_OFFERED};
+const SHOP_TILES_OFFERED  = ${SHOP_TILES_OFFERED};
+
+const SHOP_TILES = [
+  ${shopLines},
+];
+`;
+}
+
+// ── Save to file ──────────────────────────────────────────────────────────
+
+function downloadFallback(content) {
+  const blob = new Blob([content], { type: 'application/javascript' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'rules.js'; a.click();
+  URL.revokeObjectURL(url);
+  markSaved();
+  setStatus('Downloaded — replace your rules.js with this file', 'unsaved');
+}
+
+function setStatus(msg, cls) {
+  const el = document.getElementById('save-status');
+  el.textContent = msg;
+  el.className = 'save-status' + (cls ? ' ' + cls : '');
+}
+
+async function saveToFile() {
+  const content = generateRulesJs();
+
+  if (!window.showOpenFilePicker) {
+    downloadFallback(content);
+    return;
+  }
+
+  try {
+    if (!fileHandle) {
+      const handles = await window.showOpenFilePicker({
+        types: [{ description: 'JavaScript', accept: { 'application/javascript': ['.js'] } }],
+        multiple: false,
+      });
+      fileHandle = handles[0];
+    }
+
+    // Write
+    const writable = await fileHandle.createWritable();
+    await writable.write(content);
+    await writable.close();
+
+    // Verify the write actually landed by reading back
+    const file = await fileHandle.getFile();
+    const written = await file.text();
+    const verified = written.includes('BASE_BAG_LETTERS') && written.length > 100;
+
+    if (verified) {
+      markSaved();
+      setStatus(`Saved ✓ (${written.length} bytes)`, 'saved');
+    } else {
+      // Write appeared to succeed but content doesn't match — fall back to download
+      fileHandle = null;
+      alert('Write verification failed — the file may not have been updated.\n\nFalling back to download. Replace your rules.js manually.');
+      downloadFallback(content);
+    }
+  } catch (e) {
+    fileHandle = null;
+    if (e.name === 'AbortError') return;
+    // Permission denied or other error — offer download
+    console.error('Save error:', e);
+    if (confirm(`Direct save failed (${e.message}).\n\nDownload rules.js instead?`)) {
+      downloadFallback(content);
+    }
+  }
+}
+
+function openGame() {
+  window.open('index.html', '_blank');
+}
+
+// Boot
+init();
+</script>
+</body>
+</html>
